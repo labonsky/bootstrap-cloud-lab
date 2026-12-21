@@ -10,7 +10,7 @@ Use your regular sudo-enabled account. Keep this connection open until you verif
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh &&
-echo 'f8940026e95f42086bbc020eb18461618db17691394e5fe37400710ea06e60c0  bootstrap.sh' | sha256sum -c - &&
+echo 'd77abe6b03183022541b78528fd457032738c6766f7f082a5c58cff1d42a531b  bootstrap.sh' | sha256sum -c - &&
 bash bootstrap.sh
 ```
 
