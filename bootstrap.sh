@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+# Debian 13 amd64, after Tailscale SSH is connected. Run as your normal sudo user.
+# No Tailscale, network, sshd, reboot, or host provisioning steps.
+set -Eeuo pipefail
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+step() { printf '\n== %s ==\n' "$*"; }
+(( EUID != 0 )) || die 'Run bash bootstrap.sh as your normal sudo-enabled user.'
+source /etc/os-release
+[[ $ID == debian && ${VERSION_CODENAME:-} == trixie && $(dpkg --print-architecture) == amd64 ]] ||
+    die 'This installer targets Debian 13 (trixie) amd64.'
+[[ -d /run/systemd/system ]] || die 'A systemd host is required.'
+command -v sudo >/dev/null || die 'Install sudo and give the login user sudo access first.'
+user=$(id -un)
+[[ $HOME == "$(getent passwd "$user" | cut -d: -f6)" ]] || die 'HOME does not match the login user.'
+sudo -v
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+trap 'printf "Stopped at line %s. Correct the error and rerun.\n" "$LINENO" >&2' ERR
+bin="$HOME/.local/bin"
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/fish"
+mkdir -p "$bin"
+export PATH="$bin:$PATH"
+get() { curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --connect-timeout 15 --output "$2" "$1"; }
+
+step 'Install Debian packages'
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends ca-certificates curl git python3 tar gzip xz-utils unzip \
+    gpg bat eza fastfetch fzf tealdeer hwinfo wget bsdextrautils man-db procps ncurses-term passwd
+if ! command -v bat >/dev/null; then
+    [[ -x /usr/bin/batcat ]] || die 'batcat was not installed.'
+    ln -s /usr/bin/batcat "$bin/bat"
+fi
+
+step 'Select the latest stable Fish release channel for Debian 13'
+get https://api.github.com/repos/fish-shell/fish-shell/releases/latest "$work/fish-release.json"
+fish_release=$(python3 - "$work/fish-release.json" <<'PYFISH'
+import json, re, sys
+with open(sys.argv[1]) as f:
+    tag = json.load(f)['tag_name'].removeprefix('v')
+if not re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+', tag):
+    raise SystemExit('Unexpected Fish release tag. No APT sources changed.')
+print(tag)
+PYFISH
+)
+fish_major=${fish_release%%.*}
+fish_repo="https://download.opensuse.org/repositories/shells:/fish:/release:/${fish_major}/Debian_13"
+echo "Latest upstream Fish release: $fish_release"
+get "$fish_repo/Release.key" "$work/fish.asc"
+gpg --batch --dearmor --output "$work/fish.gpg" "$work/fish.asc"
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo install -m 0644 "$work/fish.gpg" /etc/apt/keyrings/fish-stable.gpg
+printf 'deb [arch=amd64 signed-by=/etc/apt/keyrings/fish-stable.gpg] %s/ /\n' "$fish_repo" > "$work/fish.list"
+# Only Fish may be selected from this additional origin on a fresh Debian host.
+cat > "$work/fish.pref" <<'PINS'
+Package: fish
+Pin: origin "download.opensuse.org"
+Pin-Priority: 500
+
+Package: *
+Pin: origin "download.opensuse.org"
+Pin-Priority: -1
+PINS
+sudo install -m 0644 "$work/fish.pref" /etc/apt/preferences.d/labonsky-fish.pref
+sudo install -m 0644 "$work/fish.list" /etc/apt/sources.list.d/labonsky-fish.list
+
+sudo apt-get -o APT::Update::Error-Mode=any update
+sudo apt-get install -y fish
+installed=$(dpkg-query -W -f='${Version}' fish)
+dpkg --compare-versions "$installed" ge 4.1 || die 'Fish 4.1+ is required. Check apt-cache policy fish.'
+if dpkg --compare-versions "$installed" lt "$fish_release"; then
+    echo "The latest available APT candidate ($installed) trails upstream ($fish_release). Rerun after packaging." >&2
+fi
+/usr/bin/fish --version
+[[ $(command -v fish) == /usr/bin/fish ]] || die 'A different Fish binary shadows /usr/bin/fish. Check PATH.'
+step 'Install Codex CLI under the login account'
+get https://chatgpt.com/codex/install.sh "$work/codex.sh"
+CODEX_INSTALL_DIR="$bin" CODEX_NON_INTERACTIVE=true sh "$work/codex.sh"
+"$bin/codex" --version
+
+step 'Install the stable Zellij Linux release and verify its GitHub asset digest'
+get https://api.github.com/repos/zellij-org/zellij/releases/latest "$work/release.json"
+python3 - "$work/release.json" >"$work/asset" <<'PY'
+import json, re, sys
+name = 'zellij-x86_64-unknown-linux-musl.tar.gz'
+with open(sys.argv[1]) as f:
+    release = json.load(f)
+asset = next((a for a in release['assets'] if a['name'] == name), None)
+if not asset or not re.fullmatch('sha256:[0-9a-f]{64}',asset.get('digest') or ''):
+    raise SystemExit('Missing Zellij asset or GitHub SHA-256 digest. Installation stopped.')
+url = asset['browser_download_url']
+if not url.startswith('https://github.com/zellij-org/zellij/releases/download/'):
+    raise SystemExit('Unexpected Zellij release URL.')
+print(url, asset['digest'][7:])
+PY
+read -r url digest <"$work/asset"
+get "$url" "$work/zellij.tar.gz"
+(cd "$work"; printf '%s  zellij.tar.gz\n' "$digest" | sha256sum --check -)
+tar -xOzf "$work/zellij.tar.gz" --wildcards --no-wildcards-match-slash 'zellij' >"$work/zellij" ||
+    tar -xOzf "$work/zellij.tar.gz" ./zellij >"$work/zellij"
+[[ -s $work/zellij ]] || die 'Empty Zellij binary.'
+install -m 0755 "$work/zellij" "$bin/.zellij-lab-new"
+"$bin/.zellij-lab-new" --version
+mv -fT "$bin/.zellij-lab-new" "$bin/zellij"
+
+step 'Prepare the official CachyOS Fish configuration for Debian'
+git clone --quiet --depth 1 --no-tags https://github.com/CachyOS/cachyos-fish-config.git "$work/upstream"
+rev=$(git -C "$work/upstream" rev-parse HEAD)
+[[ -f "$work/upstream/cachyos-config.fish" && ! -L "$work/upstream/cachyos-config.fish" ]] ||
+    die 'Expected a regular upstream cachyos-config.fish file.'
+printf 'CachyOS source revision %s\n' "$rev"
+python3 - "$work/upstream/cachyos-config.fish" "$work/cachyos.fish" "$rev" <<'PY'
+from pathlib import Path
+import re, sys
+src, dest, revision = sys.argv[1:]
+lines = Path(src).read_text(encoding="utf-8-sig").splitlines()
+out = ['# Generated from CachyOS/cachyos-fish-config ' + revision]
+# Headless host: skip GUI notifications, Arch package management and paste uploads.
+omit = {'apt','apt-get','fixpacman','grubup','big','gitpkg','update','mirror','cleanup','rip','tb'}
+for line in lines:
+    s = line.strip()
+    if s.startswith('#'):
+        continue
+    if 'done.fish' in s or '__done_' in s:
+        continue
+    alias = re.match(r'^alias\s+([^=\s]+)', s)
+    if alias and alias.group(1).strip("'\"") in omit:
+        continue
+    if re.search(r'\b(pacman|expac|pkgfile|cachyos-rate-mirrors)\b|/usr/share/cachyos-fish-config', s):
+        raise SystemExit('Upstream changed. Review unsupported Fish line: ' + s)
+    if 'trim-right /' in s:
+        line = line.replace('trim-right /', "string replace -r '/+$' ''")
+    out.append(line)
+if not any('fastfetch' in x for x in out) or not any('eza' in x for x in out):
+    raise SystemExit('Unexpected upstream configuration. No Fish files changed.')
+out.append("alias update='sudo apt update && sudo apt upgrade'")
+out += ['function big', "    dpkg-query -W -f='${Installed-Size}\\t${Package}\\n' | sort -n", 'end']
+Path(dest).write_text('\n'.join(out)+'\n')
+PY
+fish --no-config -n "$work/cachyos.fish"
+cat > "$work/loader.fish" <<'FISH'
+# Managed by bootstrap.sh. Keep noninteractive SSH commands quiet.
+if not contains -- "$HOME/.local/bin" $PATH
+    set -gx PATH "$HOME/.local/bin" $PATH
+end
+if status is-interactive
+    source "$__fish_config_dir/labonsky/cachyos.fish"
+end
+FISH
+fish --no-config -n "$work/loader.fish"
+get https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish "$work/fisher.fish"
+fish --no-config -n "$work/fisher.fish"
+[[ ! -L "$cfg" ]] || die "Fish directory is symlinked. Review $cfg before running."
+backup="$HOME/.local/state/labonsky-bootstrap"
+mkdir -p "$backup"
+save=$(mktemp -d "$backup/fish.XXXXXXXX")
+if [[ -d "$cfg" ]]; then cp -a "$cfg" "$save/before"; fi
+getent passwd "$user" | cut -d: -f7 >"$save/previous-shell"
+printf 'Fish backup directory: %s\n' "$save"
+mkdir -p "$cfg/conf.d" "$cfg/labonsky"
+# Abort on plugin conflicts. Leave the user's other plugins and config.fish in place.
+fish -c '
+    source $argv[1]; or exit 1
+    for plugin in jorgebucaran/fisher pure-fish/pure jorgebucaran/autopair.fish
+        if not contains -- $plugin (fisher list)
+            fisher install $plugin; or exit 1
+        end
+    end
+' "$work/fisher.fish"
+install -m 0644 "$work/cachyos.fish" "$cfg/labonsky/cachyos.fish"
+install -m 0644 "$work/loader.fish" "$cfg/conf.d/zz-labonsky.fish"
+fish -ic '
+    for tool in apt apt-get fastfetch eza bat codex zellij
+        command -q $tool; or exit 1
+    end
+    if functions -q apt; or functions -q apt-get
+        echo "An existing Fish function overrides APT. Inspect your personal configuration."
+        exit 1
+    end
+    functions -q fish_greeting; and functions -q ls; or exit 1
+'
+fish_path=$(command -v fish)
+grep -Fxq "$fish_path" /etc/shells || die "$fish_path is missing from /etc/shells."
+if [[ $(getent passwd "$user" | cut -d: -f7) != "$fish_path" ]]; then
+    sudo chsh -s "$fish_path" "$user"
+fi
+printf '\nReady. Keep this session open and verify Fish in a second SSH login.\n'
+printf 'In the new login, run:\n  zellij attach --create lab\n  codex\n'
+printf 'Restore previous shell if needed: chsh -s %s\n' "$(cat "$save/previous-shell")"
