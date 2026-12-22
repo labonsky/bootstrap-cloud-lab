@@ -249,14 +249,22 @@ fish -ic '
     functions -q fish_greeting; and functions -q ls; or exit 1
 '
 
-# 15. Switch this account only if Fish is an approved shell and is not already the default.
+# 15. Delegate board detection, fan components and the kernel module to the lab installer.
+step 'Check fan control support'
+fan_commit=9f38a9fb864b96f4f99b417b89a4e4c8210f1059852d3e2a61cd0af863fa3bfd
+fan_sha256=2a3054cb6c055039f002f707b77c40b521d953a465e20a4b53b6051b8e507cc9
+get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/setup.sh" "$work/fan-setup.sh"
+printf '%s  %s\n' "$fan_sha256" "$work/fan-setup.sh" | sha256sum --check -
+bash "$work/fan-setup.sh" --bootstrap
+
+# 16. Switch this account only if Fish is an approved shell and is not already the default.
 fish_path=$(command -v fish)
 grep -Fxq "$fish_path" /etc/shells || die "$fish_path is missing from /etc/shells."
 if [[ $(getent passwd "$user" | cut -d: -f7) != "$fish_path" ]]; then
     sudo chsh -s "$fish_path" "$user"
 fi
 
-# 16. Keep the current SSH session as a fallback and show the recovery command.
+# 17. Keep the current SSH session as a fallback and show the recovery command.
 printf '\nReady. Keep this session open and verify Fish in a second SSH login.\n'
 printf 'In the new login, run:\n  zellij attach --create lab\n  codex\n'
 printf 'Restore previous shell if needed: chsh -s %s\n' "$(cat "$save/previous-shell")"
