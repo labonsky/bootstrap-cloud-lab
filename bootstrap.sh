@@ -249,13 +249,13 @@ fish -ic '
     functions -q fish_greeting; and functions -q ls; or exit 1
 '
 
-# 15. Delegate board detection, fan components and the kernel module to the lab installer.
-step 'Check fan control support'
-fan_commit=9f38a9fb864b96f4f99b417b89a4e4c8210f1059852d3e2a61cd0af863fa3bfd
-fan_sha256=2a3054cb6c055039f002f707b77c40b521d953a465e20a4b53b6051b8e507cc9
+# 15. Install fan control for labonsky-lab.
+step 'Install fan control'
+fan_commit=0b0d2afe94863c85da6dd8f7a9a0fc00ee745896b29faf6f444b427ce14f3942
+fan_sha256=0c9c5bdff3095345ea35f73527451daf0815705b6cd106cd5fd9b10705638525
 get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/setup.sh" "$work/fan-setup.sh"
 printf '%s  %s\n' "$fan_sha256" "$work/fan-setup.sh" | sha256sum --check -
-bash "$work/fan-setup.sh" --bootstrap
+bash "$work/fan-setup.sh"
 
 # 16. Switch this account only if Fish is an approved shell and is not already the default.
 fish_path=$(command -v fish)
