@@ -1,35 +1,118 @@
 # labonsky-bootstrap
 
-Debian 13 remote bootstrap for quick deployment.
+Set up a Debian 13 amd64 host for remote work with Fish, the CachyOS shell configuration, Zellij, Codex and Git. Configure Tailscale SSH yourself. The installer leaves networking and SSH alone.
 
-Set up a fresh amd64 Debian 13 login after Tailscale SSH already works. The script leaves Tailscale, SSH and network settings alone. No automatic reboot or Zellij launch.
+## 1. Install Debian
 
-## Run over SSH
+For a fresh headless install, use these settings in the [Debian installer](https://www.debian.org/releases/trixie/amd64/ch06s03.en.html).
 
-Use your regular sudo-enabled account. Keep this connection open until you verify a second login. Install curl and ca-certificates first if missing.
+| Setting | Choice |
+| --- | --- |
+| Hostname | `labonsky-lab` |
+| Root password | Leave empty so Debian disables root password login and gives the first user sudo access |
+| First user | `labonsky` with a password of your own |
+| Desktop environment | Deselect for a headless host |
+| Standard system utilities | Select |
+| SSH server | Optional when using Tailscale SSH |
+
+Use your own hostname and username throughout if they differ.
+
+## 2. Check sudo and connect
+
+Log in as `labonsky` and run `sudo whoami`. If it prints `root`, skip the recovery steps.
+
+### Only if sudo is missing or access is denied
+
+If you set a root password during installation, run `su -` and enter that password. At the root prompt, run
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh &&
-echo '8a3be4a93cabb874191da31953537bc1b91a4ee2ee44d3e532fe04de177102af  bootstrap.sh' | sha256sum -c - &&
-bash bootstrap.sh
+apt update
+apt install -y sudo
+usermod -aG sudo labonsky
+exit
 ```
 
-The checksum covers the script. It fetches current upstream packages, the OpenAI Codex installer, Zellij, Fisher and plugins during setup. Review the script before running it.
+Log out of the regular account and log back in so the new group applies. Check `sudo whoami` again. Adding `sbin` to `PATH` alone cannot grant sudo access.
+
+### Connect over Tailscale
+
+Install and enable [Tailscale SSH](https://tailscale.com/kb/1193/tailscale-ssh) manually on the host. From your workstation, open a session and keep it open until you verify a second login.
+
+```bash
+ssh labonsky@labonsky-lab
+```
+
+## 3. Run the installer without Git
+
+In Bash on the host, run the following as **your regular user**. The installer calls `sudo` when needed and refuses to run as root. No project folder or Git installation is required yet.
+
+```bash
+sudo apt update && sudo apt install -y curl ca-certificates
+```
+
+```bash
+(
+  set -e
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  cd "$work"
+  curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
+  echo '8a3be4a93cabb874191da31953537bc1b91a4ee2ee44d3e532fe04de177102af  bootstrap.sh' | sha256sum -c -
+  bash bootstrap.sh
+)
+```
+
+The checksum covers [bootstrap.sh](bootstrap.sh). Review it before running. The installer downloads current packages and tools separately. It changes your login shell to Fish without restarting the current shell or rebooting the host.
+
+## 4. Open a new SSH session and start work
+
+Reconnect from your workstation with `ssh labonsky@labonsky-lab`. In the new Fish session, verify the tools.
+
+```fish
+fish --version
+zellij --version
+codex --version
+git --version
+```
+
+Create the workspace manually. These commands use explicit destinations so the two repositories sit side by side, even if you start inside another checkout. Existing directories are skipped.
+
+```fish
+mkdir -p ~/projects
+for repo in labonsky-bootstrap cloud-lab
+    if not test -d ~/projects/$repo
+        git clone https://github.com/labonsky/$repo.git ~/projects/$repo
+    end
+end
+cd ~/projects/cloud-lab
+zellij attach --create lab
+```
+
+Inside Zellij, run `codex` and complete the sign-in prompt. Start with [Project 1](https://github.com/labonsky/cloud-lab/blob/main/docs/01-openstack.md). You already have the checkout, so skip its clone command. Select a Nerd Font on your workstation for directory icons.
+
+## Optional Bash PATH
+
+The installer configures Fish. If you also use Bash and need admin tools on its path, run this once as `labonsky` in Bash.
+
+```bash
+cat >> ~/.bashrc <<'EOF'
+for dir in /usr/local/sbin /usr/sbin; do
+    case ":$PATH:" in
+        *":$dir:"*) ;;
+        *) PATH="$PATH:$dir" ;;
+    esac
+done
+export PATH
+unset dir
+EOF
+source ~/.bashrc
+```
 
 ## Updating
 
 Run the installer again to refresh Fish and the CachyOS configuration. Each run selects the stable Fish release channel using upstream metadata, refreshes APT and installs its newest eligible Fish package. APT can lag upstream. The script reports this and checks the minimum version required by Autopair. If a new channel lacks a Debian 13 repository, setup stops.
 
 The installer fetches the latest default branch of CachyOS Fish on each run. It records the resolved commit for troubleshooting, checks Debian compatibility and validates Fish syntax. Changes upstream can affect your login shell. There is no background updater or fetch on login.
-
-## Open another SSH session
-
-```fish
-fish --version
-zellij attach --create lab
-```
-
-Inside Zellij, run `codex` and complete the prompted sign-in. Select a Nerd Font in your client terminal for directory icons.
 
 ## Changes and recovery
 
