@@ -57,12 +57,16 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
-  echo '65a7e913aab03f480f7456a704390b6c8652f5e2168839799ac0aa64b35351b7  bootstrap.sh' | sha256sum -c -
+  echo 'b8d18b22840d2504f3893ff5db1ab452f6bc80c1c07f3f15e3b88e06263a9b5e  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
 
 The checksum covers [bootstrap.sh](bootstrap.sh). Review it before running. The installer downloads current packages and tools separately. It changes your login shell to Fish without restarting the current shell or rebooting the host.
+
+### Fan control
+
+This bootstrap targets labonsky-lab. It verifies and runs the [fan setup script](https://github.com/labonsky/fancontrol-cloud-lab/blob/0b0d2afe94863c85da6dd8f7a9a0fc00ee745896b29faf6f444b427ce14f3942/setup.sh) for the X870E AORUS MASTER X3D ICE. See [fancontrol-cloud-lab](https://github.com/labonsky/fancontrol-cloud-lab) for first login.
 
 ## 4. Open a new SSH session and start work
 
