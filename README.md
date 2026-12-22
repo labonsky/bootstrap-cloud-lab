@@ -1,6 +1,6 @@
 # labonsky-bootstrap
 
-Set up a Debian 13 amd64 host for remote work with Fish, the CachyOS shell configuration, Zellij, Codex and Git. Configure Tailscale SSH yourself. The installer leaves networking and SSH alone.
+Set up a Debian 13 amd64 host for remote work with Fish, the CachyOS shell configuration, Zellij, Micro, Codex and Git. Configure Tailscale SSH yourself. The installer leaves networking and SSH alone.
 
 ## 1. Install Debian
 
@@ -57,7 +57,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
-  echo '8a3be4a93cabb874191da31953537bc1b91a4ee2ee44d3e532fe04de177102af  bootstrap.sh' | sha256sum -c -
+  echo '65a7e913aab03f480f7456a704390b6c8652f5e2168839799ac0aa64b35351b7  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -73,6 +73,8 @@ fish --version
 zellij --version
 codex --version
 git --version
+micro --version
+printenv EDITOR VISUAL
 ```
 
 Create the workspace manually. These commands use explicit destinations so the two repositories sit side by side, even if you start inside another checkout. Existing directories are skipped.
@@ -118,6 +120,7 @@ The installer fetches the latest default branch of CachyOS Fish on each run. It 
 
 - Installs Debian command-line utilities and adds the signed stable Fish APT source for the latest upstream major release. The APT preference deprioritizes other packages from download.opensuse.org, so review it if you already use that host for other software.
 - Installs Codex and Zellij in ~/.local/bin. Checks Zellij against the GitHub release digest.
+- Installs Micro from Debian and sets `EDITOR` and `VISUAL` to `micro` in new Fish sessions. Both lines from `printenv` should read `micro`. To use another editor, override these variables in your personal `config.fish`.
 - Adds `/usr/local/sbin` and `/usr/sbin` to your Fish `PATH` for both interactive and noninteractive sessions. Commands that need root still require `sudo`.
 - Uses [CachyOS Fish](https://github.com/CachyOS/cachyos-fish-config) with Debian package aliases, Pure, Fisher, Autopair, eza and Fastfetch. Omits desktop notifications and Arch-specific maintenance helpers.
 - Backs up Fish settings under ~/.local/state/labonsky-bootstrap/ and records your previous login shell. Personal config.fish is retained. The login shell switches only after the Fish checks pass.

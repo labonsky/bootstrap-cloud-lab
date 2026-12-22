@@ -42,7 +42,7 @@ sudo apt-get update
 # curl and Git fetch sources, Python reads metadata, and GPG prepares the Fish key.
 # The remaining tools support archive extraction, terminal output, manuals and shell changes.
 sudo apt-get install -y --no-install-recommends ca-certificates curl git python3 tar gzip xz-utils unzip \
-    gpg bat eza fastfetch fzf tealdeer hwinfo wget bsdextrautils man-db procps ncurses-term passwd
+    gpg micro bat eza fastfetch fzf tealdeer hwinfo wget bsdextrautils man-db procps ncurses-term passwd
 # Debian supplies bat as batcat. Give the Fish manual pager the command name it expects.
 if ! command -v bat >/dev/null; then
     [[ -x /usr/bin/batcat ]] || die 'batcat was not installed.'
@@ -200,6 +200,9 @@ fish_add_path --path --append /usr/local/sbin /usr/sbin
 if status is-interactive
     source "$__fish_config_dir/labonsky/cachyos.fish"
 end
+# Use Micro for terminal programs in both interactive and noninteractive Fish.
+set -gx EDITOR micro
+set -gx VISUAL micro
 FISH
 # Check both the startup snippet and the downloaded Fisher plugin manager for syntax errors.
 fish --no-config -n "$work/loader.fish"
@@ -236,7 +239,7 @@ install -m 0644 "$work/loader.fish" "$cfg/conf.d/zz-labonsky.fish"
 # 14. Start an interactive Fish process to exercise the real startup path before changing logins.
 # Check command discovery, reject APT overrides and confirm the greeting and ls functions exist.
 fish -ic '
-    for tool in apt apt-get fastfetch eza bat codex zellij
+    for tool in apt apt-get fastfetch eza bat codex zellij micro
         command -q $tool; or exit 1
     end
     if functions -q apt; or functions -q apt-get
