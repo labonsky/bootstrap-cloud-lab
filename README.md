@@ -57,12 +57,16 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
-  echo '65a7e913aab03f480f7456a704390b6c8652f5e2168839799ac0aa64b35351b7  bootstrap.sh' | sha256sum -c -
+  echo '2f315903b0c73fc2b73e6ac94ea6bee6a625756fa0ddacd2c3437211bed1bbc4  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
 
 The checksum covers [bootstrap.sh](bootstrap.sh). Review it before running. The installer downloads current packages and tools separately. It changes your login shell to Fish without restarting the current shell or rebooting the host.
+
+### Fan control on the lab host
+
+Bootstrap downloads a [pinned fan installer](https://github.com/labonsky/fancontrol-cloud-lab/blob/9f38a9fb864b96f4f99b417b89a4e4c8210f1059852d3e2a61cd0af863fa3bfd/setup.sh), verifies its SHA-256 and runs it as a separate Bash process. It skips unrelated boards. On the X870E AORUS MASTER X3D ICE it installs the CoolerControl components and sets up the it87 DKMS module. Run while idle with firmware cooling working. See [fancontrol-cloud-lab](https://github.com/labonsky/fancontrol-cloud-lab) for troubleshooting, first login and maintenance. If the stock module is active, a scheduled reboot and rerun may be needed. No automatic reboot or fan curve changes.
 
 ## 4. Open a new SSH session and start work
 
