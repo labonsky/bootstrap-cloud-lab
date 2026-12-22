@@ -195,6 +195,8 @@ cat > "$work/loader.fish" <<'FISH'
 if not contains -- "$HOME/.local/bin" $PATH
     set -gx PATH "$HOME/.local/bin" $PATH
 end
+# Append Debian admin tools once. On Debian 13, /sbin points to /usr/sbin.
+fish_add_path --path --append /usr/local/sbin /usr/sbin
 if status is-interactive
     source "$__fish_config_dir/labonsky/cachyos.fish"
 end
