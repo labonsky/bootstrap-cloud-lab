@@ -10,7 +10,7 @@ Use your regular sudo-enabled account. Keep this connection open until you verif
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh &&
-echo 'd77abe6b03183022541b78528fd457032738c6766f7f082a5c58cff1d42a531b  bootstrap.sh' | sha256sum -c - &&
+echo '8a3be4a93cabb874191da31953537bc1b91a4ee2ee44d3e532fe04de177102af  bootstrap.sh' | sha256sum -c - &&
 bash bootstrap.sh
 ```
 
@@ -35,6 +35,7 @@ Inside Zellij, run `codex` and complete the prompted sign-in. Select a Nerd Font
 
 - Installs Debian command-line utilities and adds the signed stable Fish APT source for the latest upstream major release. The APT preference deprioritizes other packages from download.opensuse.org, so review it if you already use that host for other software.
 - Installs Codex and Zellij in ~/.local/bin. Checks Zellij against the GitHub release digest.
+- Adds `/usr/local/sbin` and `/usr/sbin` to your Fish `PATH` for both interactive and noninteractive sessions. Commands that need root still require `sudo`.
 - Uses [CachyOS Fish](https://github.com/CachyOS/cachyos-fish-config) with Debian package aliases, Pure, Fisher, Autopair, eza and Fastfetch. Omits desktop notifications and Arch-specific maintenance helpers.
 - Backs up Fish settings under ~/.local/state/labonsky-bootstrap/ and records your previous login shell. Personal config.fish is retained. The login shell switches only after the Fish checks pass.
 - If a new login misbehaves, use the original session to restore the previous shell shown in the installer output. For a standard Bash account run `chsh -s /bin/bash`. Inspect the saved backup before restoring any custom Fish settings.
