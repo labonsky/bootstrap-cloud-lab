@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Debian 13 amd64, after Tailscale SSH is connected. Run as your normal sudo user.
-# No Tailscale, network, sshd, reboot, or host provisioning steps.
+# Stage Ethernet changes on labonsky-lab. Leave SSH and Tailscale running.
 
 # 01. Stop on errors, unset variables and failed pipeline stages. Inherit the error trap in functions.
 set -Eeuo pipefail
@@ -264,7 +264,17 @@ if [[ $(getent passwd "$user" | cut -d: -f7) != "$fish_path" ]]; then
     sudo chsh -s "$fish_path" "$user"
 fi
 
-# 17. Keep the current SSH session as a fallback and show the recovery command.
+# 17. Use the same reviewed Ethernet installer as the standalone lab checkout.
+if [[ $(hostname -s) == labonsky-lab ]]; then
+    step 'Stage lan5g management and lan10g support for the next boot'
+    network_commit=6765d773708b00728b502e0af69f2f46f396799b7506021c74f11a036d801aa6
+    network_sha256=eeae802b60846dd5cb645d666f97619bb00c8902e35b375f43019cf20386a877
+    get "https://raw.githubusercontent.com/labonsky/network-fixes-could-lab/$network_commit/setup.sh" "$work/network-setup.sh"
+    printf '%s  %s\n' "$network_sha256" "$work/network-setup.sh" | sha256sum --check -
+    sudo bash "$work/network-setup.sh"
+fi
+
+# 18. Keep the current SSH session as a fallback and show the recovery command.
 printf '\nReady. Keep this session open and verify Fish in a second SSH login.\n'
 printf 'In the new login, run:\n  zellij attach --create lab\n  codex\n'
 printf 'Restore previous shell if needed: chsh -s %s\n' "$(cat "$save/previous-shell")"

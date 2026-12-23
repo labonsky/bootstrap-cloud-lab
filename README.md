@@ -1,6 +1,6 @@
 # labonsky-bootstrap
 
-Set up a Debian 13 amd64 host for remote work with Fish, the CachyOS shell configuration, Zellij, Micro, Codex and Git. Configure Tailscale SSH yourself. The installer leaves networking and SSH alone.
+Set up a Debian 13 amd64 host for remote work with Fish, the CachyOS shell configuration, Zellij, Micro, Codex and Git. Configure Tailscale SSH yourself. On `labonsky-lab`, bootstrap stages new Ethernet names and a backports kernel. Confirm KVM access before running it. SSH stays up and reboot is manual.
 
 ## 1. Install Debian
 
@@ -57,7 +57,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
-  echo 'b8d18b22840d2504f3893ff5db1ab452f6bc80c1c07f3f15e3b88e06263a9b5e  bootstrap.sh' | sha256sum -c -
+  echo 'd7766766dac6b40231be2b3b0c56fffef7bab2ef64a6388b9a929f2193153af0  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -67,6 +67,12 @@ The checksum covers [bootstrap.sh](bootstrap.sh). Review it before running. The 
 ### Fan control
 
 This bootstrap targets labonsky-lab. It verifies and runs the [fan setup script](https://github.com/labonsky/fancontrol-cloud-lab/blob/0b0d2afe94863c85da6dd8f7a9a0fc00ee745896b29faf6f444b427ce14f3942/setup.sh) for the X870E AORUS MASTER X3D ICE. See [fancontrol-cloud-lab](https://github.com/labonsky/fancontrol-cloud-lab) for first login.
+
+### Onboard Ethernet
+
+On `labonsky-lab`, bootstrap verifies the [network installer](https://github.com/labonsky/network-fixes-could-lab/blob/6765d773708b00728b502e0af69f2f46f396799b7506021c74f11a036d801aa6/setup.sh) and runs it with sudo. Enable both onboard LAN controllers in UEFI and keep 5 GbE connected. Use the existing Debian allow-hotplug DHCP configuration on the RTL8126.
+
+After reboot, `lan5g` keeps DHCP. The RTL8127 becomes `lan10g` with its link enabled and no DHCP. The installer uses Debian Backports for kernel, headers and Realtek firmware. The original interface configuration is saved in `/root/interfaces.before-lab-ethernet`. If installation fails, inspect the error before restarting. Check a second SSH login first, then reboot manually with KVM available. Follow the [verification and recovery instructions](https://github.com/labonsky/network-fixes-could-lab/blob/6765d773708b00728b502e0af69f2f46f396799b7506021c74f11a036d801aa6/README.md).
 
 ## 4. Open a new SSH session and start work
 
