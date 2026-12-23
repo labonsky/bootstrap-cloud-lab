@@ -1,4 +1,4 @@
-# labonsky-bootstrap
+# bootstrap-cloud-lab
 
 ## TL;DR
 
@@ -8,7 +8,7 @@
 - Backs up Fish settings, applies CachyOS defaults and switches the login shell to Fish.
 - Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/aa7766fc4756c18b46b0230c67fd5c4b730f48c7bba0470f16ed176691f6d207/fancontrol-cloud-lab-setup.sh). Fan control still needs testing.
 - Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/e48934018fe166b4a29433e2ce08a4223874a238fa0953e25b8dbb83da7040b0/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
-- Names `lan5g` and `lan10g` by MAC with [`network-fixes-could-lab-setup.sh`](https://github.com/labonsky/network-fixes-could-lab/blob/07000e0768896a95b93a0fed862afe4dd8cb262a05efbc0837cdd1655eea2dfb/network-fixes-could-lab-setup.sh).
+- Names `lan5g` and `lan10g` by MAC with [`network-fixes-cloud-lab-setup.sh`](https://github.com/labonsky/network-fixes-cloud-lab/blob/7bbc8b23ee4cef6b6ab71c990d4528d3501cd27a75eb2e2f9498e339e462c15e/network-fixes-cloud-lab-setup.sh).
 - Installs the Backports kernel, matching headers and Realtek firmware for 10 GbE.
 - Shortens USB boot timeouts.
 
@@ -28,8 +28,8 @@ sudo apt update && sudo apt install -y curl ca-certificates
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
   cd "$work"
-  curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
-  echo '60e486ae485c12c6375af3222d4232d31a7c417f64855272312d3fe79fd2a89b  bootstrap.sh' | sha256sum -c -
+  curl -fsSL https://raw.githubusercontent.com/labonsky/bootstrap-cloud-lab/main/bootstrap.sh -o bootstrap.sh
+  echo '461e7d46302f48fc3c6c940a0dcecfd081621ada0942727f42ffac8d45dab42b  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -56,8 +56,8 @@ printenv EDITOR VISUAL
 ```fish
 begin
     set -l work (mktemp -d)
-    and set -l file "$work/network-fixes-could-lab-setup.sh"
-    and curl -fsSL https://raw.githubusercontent.com/labonsky/network-fixes-could-lab/07000e0768896a95b93a0fed862afe4dd8cb262a05efbc0837cdd1655eea2dfb/network-fixes-could-lab-setup.sh -o "$file"
+    and set -l file "$work/network-fixes-cloud-lab-setup.sh"
+    and curl -fsSL https://raw.githubusercontent.com/labonsky/network-fixes-cloud-lab/7bbc8b23ee4cef6b6ab71c990d4528d3501cd27a75eb2e2f9498e339e462c15e/network-fixes-cloud-lab-setup.sh -o "$file"
     and echo "a8a1fbcfe7b00916d4e1ff783a9bc3559334b102b626b5e5733c77fe4fd53f2f  $file" | sha256sum -c -
     and sudo bash "$file"
     and rm -f -- "$file"
@@ -86,7 +86,7 @@ systemctl is-active coolercontrold
 ```fish
 mkdir -p ~/projects
 cd ~/projects
-git clone https://github.com/labonsky/labonsky-bootstrap.git
+git clone https://github.com/labonsky/bootstrap-cloud-lab.git
 git clone https://github.com/labonsky/cloud-lab.git
 cd cloud-lab
 zellij attach --create lab
@@ -99,11 +99,12 @@ zellij attach --create lab
 
 - Stop GPU work before rerunning bootstrap. It can upgrade the driver and kernel.
 - **Login** — restore Bash with `chsh -s /bin/bash` in the original session.
-- **Fish** — keep overrides in `config.fish`. Backups and the prior shell are in `~/.local/state/labonsky-bootstrap/`.
+- **Fish** — keep overrides in `config.fish`.
+- **Backups** — new snapshots and the prior shell go to `~/.local/state/bootstrap-cloud-lab/`. Earlier backups stay in place.
 - **APT** — `/etc/apt/preferences.d/labonsky-fish.pref` allows only Fish from `download.opensuse.org`.
-- **Fastfetch** — run `bash ~/projects/labonsky-bootstrap/bootstrap.sh --fastfetch-only` to upgrade an old layout without installing packages.
+- **Fastfetch** — run `bash ~/projects/bootstrap-cloud-lab/bootstrap.sh --fastfetch-only` to upgrade an old layout without installing packages.
 - To restore Fastfetch defaults, move `~/.config/fastfetch/config.jsonc` aside.
-- **Ethernet** — on failure, stay on the running kernel. [Recovery](https://github.com/labonsky/network-fixes-could-lab#recovery) uses `/root/interfaces.before-lab-ethernet`.
+- **Ethernet** — on failure, stay on the running kernel. [Recovery](https://github.com/labonsky/network-fixes-cloud-lab#recovery) uses `/root/interfaces.before-lab-ethernet`.
 - **GPU** — see [Secure Boot and driver recovery](https://github.com/labonsky/nvidia-cloud-lab#recovery).
 
 ### Undo USB settings

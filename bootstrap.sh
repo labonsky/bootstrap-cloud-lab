@@ -260,7 +260,7 @@ fish --no-config -n "$work/fisher.fish"
 
 # 12. Back up Fish and the current login shell for recovery.
 [[ ! -L "$cfg" ]] || die "Fish directory is symlinked. Review $cfg before running."
-backup="$HOME/.local/state/labonsky-bootstrap"
+backup="$HOME/.local/state/bootstrap-cloud-lab"
 mkdir -p "$backup"
 save=$(mktemp -d "$backup/fish.XXXXXXXX")
 if [[ -d "$cfg" ]]; then cp -a "$cfg" "$save/before"; fi
@@ -317,12 +317,12 @@ printf '%s  %s\n' "$nvidia_sha256" "$work/nvidia-cloud-lab-setup.sh" | sha256sum
 bash "$work/nvidia-cloud-lab-setup.sh"
 
 # 18. Bind Ethernet names and install RTL8127 support.
-step 'network-fixes-could-lab-setup.sh'
-network_commit=07000e0768896a95b93a0fed862afe4dd8cb262a05efbc0837cdd1655eea2dfb
+step 'network-fixes-cloud-lab-setup.sh'
+network_commit=7bbc8b23ee4cef6b6ab71c990d4528d3501cd27a75eb2e2f9498e339e462c15e
 network_sha256=a8a1fbcfe7b00916d4e1ff783a9bc3559334b102b626b5e5733c77fe4fd53f2f
-get "https://raw.githubusercontent.com/labonsky/network-fixes-could-lab/$network_commit/network-fixes-could-lab-setup.sh" "$work/network-fixes-could-lab-setup.sh"
-printf '%s  %s\n' "$network_sha256" "$work/network-fixes-could-lab-setup.sh" | sha256sum --check -
-sudo bash "$work/network-fixes-could-lab-setup.sh"
+get "https://raw.githubusercontent.com/labonsky/network-fixes-cloud-lab/$network_commit/network-fixes-cloud-lab-setup.sh" "$work/network-fixes-cloud-lab-setup.sh"
+printf '%s  %s\n' "$network_sha256" "$work/network-fixes-cloud-lab-setup.sh" | sha256sum --check -
+sudo bash "$work/network-fixes-cloud-lab-setup.sh"
 
 # 19. Shorten the wait for USB 1-9 using the settings tested on this host.
 step 'Reduce USB enumeration delay on the next boot'
