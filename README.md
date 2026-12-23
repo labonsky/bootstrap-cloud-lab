@@ -1,6 +1,21 @@
 # labonsky-bootstrap
 
-Set up a Debian 13 amd64 host for remote work with Fish, the CachyOS shell configuration, Zellij, Micro, Codex and Git. Configure Tailscale SSH yourself. On `labonsky-lab`, bootstrap installs the headless NVIDIA driver and CUDA Toolkit 13.5, binds Ethernet names to MAC addresses and installs a backports kernel if needed. Confirm KVM access before running it. SSH stays up and reboot is manual.
+## TL;DR
+
+Bootstrap prepares a Debian 13 amd64 host for remote work.
+
+- Backs up your Fish settings, applies CachyOS defaults and makes Fish your login shell.
+- Installs Git, Codex CLI, Zellij and `btop`, and sets Micro as your default editor.
+- Configures Fastfetch to show each network interface on its own row.
+- Installs CoolerControl, `cctv` and the IT87 sensor driver. Fan speed control still needs troubleshooting.
+
+On `labonsky-lab`, it also does the following.
+
+- Installs the headless NVIDIA driver and CUDA Toolkit 13.5, and adds CUDA to the Fish path.
+- Names the Ethernet ports `lan5g` and `lan10g` by MAC address and installs a Backports kernel if needed for 10 GbE.
+- Shortens USB timeouts to reduce boot delays.
+
+Set up Tailscale SSH and confirm KVM console access before running bootstrap. Your SSH session stays open. Reboot manually when prompted.
 
 ## 1. Install Debian
 
