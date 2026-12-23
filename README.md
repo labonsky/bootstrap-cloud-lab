@@ -1,6 +1,6 @@
 # labonsky-bootstrap
 
-Set up a Debian 13 amd64 host for remote work with Fish, the CachyOS shell configuration, Zellij, Micro, Codex and Git. Configure Tailscale SSH yourself. The installer leaves networking and SSH alone.
+Set up a Debian 13 amd64 host for remote work with Fish, the CachyOS shell configuration, Zellij, Micro, Codex and Git. Configure Tailscale SSH yourself. On `labonsky-lab`, bootstrap binds Ethernet names to MAC addresses and installs a backports kernel if needed. Confirm KVM access before running it. SSH stays up and reboot is manual.
 
 ## 1. Install Debian
 
@@ -57,7 +57,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
-  echo 'b8d18b22840d2504f3893ff5db1ab452f6bc80c1c07f3f15e3b88e06263a9b5e  bootstrap.sh' | sha256sum -c -
+  echo 'b874b88969573741e9c3b84cee2b50603b7e3b7083b7bac95b8dec976888e183  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -67,6 +67,18 @@ The checksum covers [bootstrap.sh](bootstrap.sh). Review it before running. The 
 ### Fan control
 
 This bootstrap targets labonsky-lab. It verifies and runs the [fan setup script](https://github.com/labonsky/fancontrol-cloud-lab/blob/0b0d2afe94863c85da6dd8f7a9a0fc00ee745896b29faf6f444b427ce14f3942/setup.sh) for the X870E AORUS MASTER X3D ICE. See [fancontrol-cloud-lab](https://github.com/labonsky/fancontrol-cloud-lab) for first login.
+
+### Fastfetch network display
+
+The Fish greeting and standalone `fastfetch` command show a Network row with all non-loopback interfaces, their reported state and IPv4 addresses. Disconnected ports stay visible. The row omits the UNKNOWN state often reported by tunnels. Addresses are read locally on each run and will appear in terminal screenshots.
+
+Bootstrap generates the default Fastfetch layout and replaces the LocalIP row. It preserves any existing `$XDG_CONFIG_HOME/fastfetch/config.jsonc` (normally `~/.config/fastfetch/config.jsonc`). To restore Fastfetch defaults, move the generated file aside.
+
+### Onboard Ethernet
+
+On `labonsky-lab`, bootstrap verifies the [network installer](https://github.com/labonsky/network-fixes-could-lab/blob/e8dd4a0864030be62b11202edef5977ff4af487cc1b12a3d8fc66a099bd3c6aa/setup.sh) and runs it with sudo. Enable both onboard LAN controllers in UEFI and keep 5 GbE connected. Use the existing Debian allow-hotplug DHCP configuration on the RTL8126.
+
+After reboot, `lan5g` keeps DHCP. The installer names the RTL8127 `lan10g` and leaves it unconfigured. If the running driver lacks RTL8127 support, it installs a Debian Backports kernel, headers and Realtek firmware. After booting the new kernel, rerun the linked network installer with `sudo bash setup.sh` from its checkout to bind the newly visible MAC. Reboot again when prompted. The original interface configuration is saved in `/root/interfaces.before-lab-ethernet`. A kernel installation failure leaves the staged interface names in place. Resolve the error before restarting. Check a second SSH login first. Reboot manually with KVM available only after successful staging. Follow the [verification and recovery instructions](https://github.com/labonsky/network-fixes-could-lab/blob/e8dd4a0864030be62b11202edef5977ff4af487cc1b12a3d8fc66a099bd3c6aa/README.md).
 
 ## 4. Open a new SSH session and start work
 

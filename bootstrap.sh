@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Debian 13 amd64, after Tailscale SSH is connected. Run as your normal sudo user.
-# No Tailscale, network, sshd, reboot, or host provisioning steps.
+# Stage Ethernet changes on labonsky-lab. Leave SSH and Tailscale running.
 
 # 01. Stop on errors, unset variables and failed pipeline stages. Inherit the error trap in functions.
 set -Eeuo pipefail
@@ -42,11 +42,45 @@ sudo apt-get update
 # curl and Git fetch sources, Python reads metadata, and GPG prepares the Fish key.
 # The remaining tools support archive extraction, terminal output, manuals and shell changes.
 sudo apt-get install -y --no-install-recommends ca-certificates curl git python3 tar gzip xz-utils unzip \
-    gpg micro bat eza fastfetch fzf tealdeer hwinfo wget bsdextrautils man-db procps ncurses-term passwd
+    gpg micro bat eza iproute2 fastfetch fzf tealdeer hwinfo wget bsdextrautils man-db procps ncurses-term passwd
 # Debian supplies bat as batcat. Give the Fish manual pager the command name it expects.
 if ! command -v bat >/dev/null; then
     [[ -x /usr/bin/batcat ]] || die 'batcat was not installed.'
     ln -s /usr/bin/batcat "$bin/bat"
+fi
+
+# Fastfetch normally hides disconnected interfaces. Keep its default layout and
+# replace LocalIP with one live summary, without overwriting a personal config.
+fetch_dir="${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch"
+if [[ ! -e "$fetch_dir/config.jsonc" && ! -L "$fetch_dir/config.jsonc" ]]; then
+    mkdir -p "$fetch_dir"
+    fastfetch --gen-config "$work/fastfetch.jsonc"
+    python3 - "$work/fastfetch.jsonc" "$fetch_dir/config.jsonc" <<'PYFETCH'
+import json
+import sys
+from pathlib import Path
+
+config = json.loads(Path(sys.argv[1]).read_text())
+modules = config["modules"]
+# Read all links in one call. Tunnel devices can report UNKNOWN even when usable.
+command = """ip -br address | awk '$1 != "lo" {
+    printf "%s%s", sep, $1
+    if ($2 != "UNKNOWN") printf " %s", $2
+    for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+[.]/) printf " %s", $i
+    sep = " | "
+}'"""
+network = {"type": "command", "key": "Network", "text": command}
+for index, module in enumerate(modules):
+    kind = module if isinstance(module, str) else module["type"]
+    if kind.lower() == "localip":
+        modules[index] = network
+        break
+else:
+    modules.append(network)
+with open(sys.argv[2], "x") as output:
+    json.dump(config, output, indent=2)
+    output.write("\n")
+PYFETCH
 fi
 
 # 05. Discover the stable Fish channel on every run so upgrades need no version edit.
@@ -264,7 +298,17 @@ if [[ $(getent passwd "$user" | cut -d: -f7) != "$fish_path" ]]; then
     sudo chsh -s "$fish_path" "$user"
 fi
 
-# 17. Keep the current SSH session as a fallback and show the recovery command.
+# 17. Use the same reviewed Ethernet installer as the standalone lab checkout.
+if [[ $(hostname -s) == labonsky-lab ]]; then
+    step 'Bind Ethernet names and check RTL8127 support'
+    network_commit=e8dd4a0864030be62b11202edef5977ff4af487cc1b12a3d8fc66a099bd3c6aa
+    network_sha256=fa64b52de05ecc8e25e1afd57a0404295591e36ae77ee751d18f2c317323d466
+    get "https://raw.githubusercontent.com/labonsky/network-fixes-could-lab/$network_commit/setup.sh" "$work/network-setup.sh"
+    printf '%s  %s\n' "$network_sha256" "$work/network-setup.sh" | sha256sum --check -
+    sudo bash "$work/network-setup.sh"
+fi
+
+# 18. Keep the current SSH session as a fallback and show the recovery command.
 printf '\nReady. Keep this session open and verify Fish in a second SSH login.\n'
 printf 'In the new login, run:\n  zellij attach --create lab\n  codex\n'
 printf 'Restore previous shell if needed: chsh -s %s\n' "$(cat "$save/previous-shell")"
