@@ -267,8 +267,8 @@ fi
 # 17. Use the same reviewed Ethernet installer as the standalone lab checkout.
 if [[ $(hostname -s) == labonsky-lab ]]; then
     step 'Bind Ethernet names and check RTL8127 support'
-    network_commit=8d6a0417f02868f3d08a4ed1060e3f008c3ae952cb11604212afdd7c7df932c4
-    network_sha256=6ae98c5d16a9446e48ee2dbbca1628b50962b3c32ff90e189606326b6c900a2c
+    network_commit=e8dd4a0864030be62b11202edef5977ff4af487cc1b12a3d8fc66a099bd3c6aa
+    network_sha256=fa64b52de05ecc8e25e1afd57a0404295591e36ae77ee751d18f2c317323d466
     get "https://raw.githubusercontent.com/labonsky/network-fixes-could-lab/$network_commit/setup.sh" "$work/network-setup.sh"
     printf '%s  %s\n' "$network_sha256" "$work/network-setup.sh" | sha256sum --check -
     sudo bash "$work/network-setup.sh"

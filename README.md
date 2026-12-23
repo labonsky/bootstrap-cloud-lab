@@ -57,7 +57,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
-  echo '1dfd37a3c3bc4531a1f32fdc9eb31abc4217fad483cf356573a6a0940afb499c  bootstrap.sh' | sha256sum -c -
+  echo '978dac5b693a5c602dd9961c7d29e7605bf9d3af27115dc336d28c329b00a84a  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -70,9 +70,9 @@ This bootstrap targets labonsky-lab. It verifies and runs the [fan setup script]
 
 ### Onboard Ethernet
 
-On `labonsky-lab`, bootstrap verifies the [network installer](https://github.com/labonsky/network-fixes-could-lab/blob/8d6a0417f02868f3d08a4ed1060e3f008c3ae952cb11604212afdd7c7df932c4/setup.sh) and runs it with sudo. Enable both onboard LAN controllers in UEFI and keep 5 GbE connected. Use the existing Debian allow-hotplug DHCP configuration on the RTL8126.
+On `labonsky-lab`, bootstrap verifies the [network installer](https://github.com/labonsky/network-fixes-could-lab/blob/e8dd4a0864030be62b11202edef5977ff4af487cc1b12a3d8fc66a099bd3c6aa/setup.sh) and runs it with sudo. Enable both onboard LAN controllers in UEFI and keep 5 GbE connected. Use the existing Debian allow-hotplug DHCP configuration on the RTL8126.
 
-After reboot, `lan5g` keeps DHCP. The installer names the RTL8127 `lan10g` and leaves it unconfigured. If the running driver lacks RTL8127 support, it installs a Debian Backports kernel, headers and Realtek firmware. After booting the new kernel, rerun the linked network installer with `sudo bash setup.sh` from its checkout to bind the newly visible MAC. Reboot again when prompted. The original interface configuration is saved in `/root/interfaces.before-lab-ethernet`. If installation fails, inspect the error before restarting. Check a second SSH login first. Reboot manually with KVM available only after successful staging. Follow the [verification and recovery instructions](https://github.com/labonsky/network-fixes-could-lab/blob/8d6a0417f02868f3d08a4ed1060e3f008c3ae952cb11604212afdd7c7df932c4/README.md).
+After reboot, `lan5g` keeps DHCP. The installer names the RTL8127 `lan10g` and leaves it unconfigured. If the running driver lacks RTL8127 support, it installs a Debian Backports kernel, headers and Realtek firmware. After booting the new kernel, rerun the linked network installer with `sudo bash setup.sh` from its checkout to bind the newly visible MAC. Reboot again when prompted. The original interface configuration is saved in `/root/interfaces.before-lab-ethernet`. A kernel installation failure leaves the staged interface names in place. Resolve the error before restarting. Check a second SSH login first. Reboot manually with KVM available only after successful staging. Follow the [verification and recovery instructions](https://github.com/labonsky/network-fixes-could-lab/blob/e8dd4a0864030be62b11202edef5977ff4af487cc1b12a3d8fc66a099bd3c6aa/README.md).
 
 ## 4. Open a new SSH session and start work
 
