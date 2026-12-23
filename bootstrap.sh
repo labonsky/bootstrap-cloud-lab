@@ -42,11 +42,45 @@ sudo apt-get update
 # curl and Git fetch sources, Python reads metadata, and GPG prepares the Fish key.
 # The remaining tools support archive extraction, terminal output, manuals and shell changes.
 sudo apt-get install -y --no-install-recommends ca-certificates curl git python3 tar gzip xz-utils unzip \
-    gpg micro bat eza fastfetch fzf tealdeer hwinfo wget bsdextrautils man-db procps ncurses-term passwd
+    gpg micro bat eza iproute2 fastfetch fzf tealdeer hwinfo wget bsdextrautils man-db procps ncurses-term passwd
 # Debian supplies bat as batcat. Give the Fish manual pager the command name it expects.
 if ! command -v bat >/dev/null; then
     [[ -x /usr/bin/batcat ]] || die 'batcat was not installed.'
     ln -s /usr/bin/batcat "$bin/bat"
+fi
+
+# Fastfetch normally hides disconnected interfaces. Keep its default layout and
+# replace LocalIP with one live summary, without overwriting a personal config.
+fetch_dir="${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch"
+if [[ ! -e "$fetch_dir/config.jsonc" && ! -L "$fetch_dir/config.jsonc" ]]; then
+    mkdir -p "$fetch_dir"
+    fastfetch --gen-config "$work/fastfetch.jsonc"
+    python3 - "$work/fastfetch.jsonc" "$fetch_dir/config.jsonc" <<'PYFETCH'
+import json
+import sys
+from pathlib import Path
+
+config = json.loads(Path(sys.argv[1]).read_text())
+modules = config["modules"]
+# Read all links in one call. Tunnel devices can report UNKNOWN even when usable.
+command = """ip -br address | awk '$1 != "lo" {
+    printf "%s%s", sep, $1
+    if ($2 != "UNKNOWN") printf " %s", $2
+    for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+[.]/) printf " %s", $i
+    sep = " | "
+}'"""
+network = {"type": "command", "key": "Network", "text": command}
+for index, module in enumerate(modules):
+    kind = module if isinstance(module, str) else module["type"]
+    if kind.lower() == "localip":
+        modules[index] = network
+        break
+else:
+    modules.append(network)
+with open(sys.argv[2], "x") as output:
+    json.dump(config, output, indent=2)
+    output.write("\n")
+PYFETCH
 fi
 
 # 05. Discover the stable Fish channel on every run so upgrades need no version edit.

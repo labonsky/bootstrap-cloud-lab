@@ -57,7 +57,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
-  echo '978dac5b693a5c602dd9961c7d29e7605bf9d3af27115dc336d28c329b00a84a  bootstrap.sh' | sha256sum -c -
+  echo 'b874b88969573741e9c3b84cee2b50603b7e3b7083b7bac95b8dec976888e183  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -67,6 +67,12 @@ The checksum covers [bootstrap.sh](bootstrap.sh). Review it before running. The 
 ### Fan control
 
 This bootstrap targets labonsky-lab. It verifies and runs the [fan setup script](https://github.com/labonsky/fancontrol-cloud-lab/blob/0b0d2afe94863c85da6dd8f7a9a0fc00ee745896b29faf6f444b427ce14f3942/setup.sh) for the X870E AORUS MASTER X3D ICE. See [fancontrol-cloud-lab](https://github.com/labonsky/fancontrol-cloud-lab) for first login.
+
+### Fastfetch network display
+
+The Fish greeting and standalone `fastfetch` command show a Network row with all non-loopback interfaces, their reported state and IPv4 addresses. Disconnected ports stay visible. The row omits the UNKNOWN state often reported by tunnels. Addresses are read locally on each run and will appear in terminal screenshots.
+
+Bootstrap generates the default Fastfetch layout and replaces the LocalIP row. It preserves any existing `$XDG_CONFIG_HOME/fastfetch/config.jsonc` (normally `~/.config/fastfetch/config.jsonc`). To restore Fastfetch defaults, move the generated file aside.
 
 ### Onboard Ethernet
 
