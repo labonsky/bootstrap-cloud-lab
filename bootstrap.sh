@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Debian 13 amd64, after Tailscale SSH is connected. Run as your normal sudo user.
-# Hardware setup targets labonsky-lab. Reboot manually after a successful run.
+# Targets one machine, labonsky-lab. Reboot manually after a successful run.
 
 # 01. Stop on errors, including failed pipeline stages.
 set -Eeuo pipefail
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 step() { printf '\n== %s ==\n' "$*"; }
 
-# 02. Check the machine and account before making changes.
+# 02. Check the release and account before making changes.
 (( EUID != 0 )) || die 'Run bash bootstrap.sh as your normal sudo-enabled user.'
 # Separate Fastfetch modules keep the logo and keys aligned on each line.
 configure_fastfetch() {
@@ -86,10 +86,7 @@ if [[ ${1:-} == --fastfetch-only ]]; then
 fi
 
 source /etc/os-release
-[[ $ID == debian && ${VERSION_CODENAME:-} == trixie && $(dpkg --print-architecture) == amd64 ]] ||
-    die 'This installer targets Debian 13 (trixie) amd64.'
-[[ -d /run/systemd/system ]] || die 'A systemd host is required.'
-command -v sudo >/dev/null || die 'Install sudo and give the login user sudo access first.'
+[[ ${VERSION_CODENAME:-} == trixie ]] || die 'Expected Debian 13 (trixie).'
 user=$(id -un)
 [[ $HOME == "$(getent passwd "$user" | cut -d: -f6)" ]] || die 'HOME does not match the login user.'
 sudo -v
@@ -298,8 +295,8 @@ fish -ic '
 
 # 15. Fan setup also installs DKMS and kernel headers for NVIDIA.
 step 'Install fan control'
-fan_commit=0b0d2afe94863c85da6dd8f7a9a0fc00ee745896b29faf6f444b427ce14f3942
-fan_sha256=0c9c5bdff3095345ea35f73527451daf0815705b6cd106cd5fd9b10705638525
+fan_commit=afdfe82b7e15a97a44d8f43708c71c04e14760eae674d18c94a16c2aa69167dc
+fan_sha256=5771e585ffd6701768ec4923c63521b7cd6c6303c6c5c10661ea29da446b6f5f
 get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/setup.sh" "$work/fan-setup.sh"
 printf '%s  %s\n' "$fan_sha256" "$work/fan-setup.sh" | sha256sum --check -
 bash "$work/fan-setup.sh"
@@ -311,53 +308,38 @@ if [[ $(getent passwd "$user" | cut -d: -f7) != "$fish_path" ]]; then
     sudo chsh -s "$fish_path" "$user"
 fi
 
-if [[ $(hostname -s) == labonsky-lab ]]; then
-    # 17. Fan setup installed DKMS and headers. Install the open driver before the kernel upgrade.
-    step 'Install the headless NVIDIA driver and CUDA Toolkit 13.5'
-    package_installed() {
-        [[ $(dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null) == installed ]]
-    }
-    missing=()
-    for package in nvidia-driver-cuda nvidia-kernel-open-dkms cuda-toolkit-13-5; do
-        package_installed "$package" || missing+=("$package")
-    done
-    if (( ${#missing[@]} )); then
-        cuda_repo=https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64
-        sources=$(apt-cache policy)
-        if [[ $sources != *'trixie/contrib '* ]]; then
-            echo 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian trixie contrib' |
-                sudo tee /etc/apt/sources.list.d/labonsky-contrib.list >/dev/null
-        fi
-        if [[ $sources != *"$cuda_repo"* ]] && ! package_installed cuda-keyring; then
-            get "$cuda_repo/cuda-keyring_1.1-1_all.deb" "$work/cuda-keyring.deb"
-            printf '%s  %s\n' d0d4ef986a44400f9db33c600ef33a985175e7cc63d805a10e1839c7a1e78f5f "$work/cuda-keyring.deb" |
-                sha256sum --check -
-            sudo dpkg -i "$work/cuda-keyring.deb"
-        fi
-        sudo apt-get -o APT::Update::Error-Mode=any update
-        sudo apt-get install -y --no-remove "${missing[@]}"
-        echo 'After bootstrap succeeds, reboot manually with KVM available. Check nvidia-smi -L and nvcc --version.'
-    fi
-    /usr/local/cuda-13.5/bin/nvcc --version
+# 17. Fan setup installed DKMS and headers. Install the open driver before the kernel upgrade.
+step 'Install the headless NVIDIA driver and CUDA Toolkit 13.5'
+cuda_repo=https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64
+echo 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian trixie contrib' |
+    sudo tee /etc/apt/sources.list.d/labonsky-contrib.list >/dev/null
+get "$cuda_repo/cuda-keyring_1.1-1_all.deb" "$work/cuda-keyring.deb"
+printf '%s  %s\n' d0d4ef986a44400f9db33c600ef33a985175e7cc63d805a10e1839c7a1e78f5f "$work/cuda-keyring.deb" |
+    sha256sum --check -
+# Keep a newer keyring if APT has already upgraded it.
+sudo dpkg --refuse-downgrade --install "$work/cuda-keyring.deb"
+sudo apt-get -o APT::Update::Error-Mode=any update
+sudo apt-get install -y --no-remove nvidia-driver-cuda nvidia-kernel-open-dkms cuda-toolkit-13-5
+/usr/local/cuda-13.5/bin/nvcc --version
 
-    # 18. Use the same reviewed Ethernet installer as the standalone lab checkout.
-    step 'Bind Ethernet names and check RTL8127 support'
-    network_commit=e8dd4a0864030be62b11202edef5977ff4af487cc1b12a3d8fc66a099bd3c6aa
-    network_sha256=fa64b52de05ecc8e25e1afd57a0404295591e36ae77ee751d18f2c317323d466
-    get "https://raw.githubusercontent.com/labonsky/network-fixes-could-lab/$network_commit/setup.sh" "$work/network-setup.sh"
-    printf '%s  %s\n' "$network_sha256" "$work/network-setup.sh" | sha256sum --check -
-    sudo bash "$work/network-setup.sh"
+# 18. Use the same reviewed Ethernet installer as the standalone lab checkout.
+step 'Bind Ethernet names and install RTL8127 support'
+network_commit=ee8d5780f1504b603ea45f12dbb07758da2d3da9fefcf45b2ec61a5365c615ca
+network_sha256=a8a1fbcfe7b00916d4e1ff783a9bc3559334b102b626b5e5733c77fe4fd53f2f
+get "https://raw.githubusercontent.com/labonsky/network-fixes-could-lab/$network_commit/setup.sh" "$work/network-setup.sh"
+printf '%s  %s\n' "$network_sha256" "$work/network-setup.sh" | sha256sum --check -
+sudo bash "$work/network-setup.sh"
 
-    # 19. Shorten the wait for USB 1-9 using the settings tested on this host.
-    step 'Reduce USB enumeration delay on the next boot'
-    sudo mkdir -p /etc/default/grub.d
-    sudo tee /etc/default/grub.d/99-usb-timeout.cfg >/dev/null <<'GRUB'
+# 19. Shorten the wait for USB 1-9 using the settings tested on this host.
+step 'Reduce USB enumeration delay on the next boot'
+sudo mkdir -p /etc/default/grub.d
+sudo tee /etc/default/grub.d/99-usb-timeout.cfg >/dev/null <<'GRUB'
 GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT usbcore.initial_descriptor_timeout=500 usbcore.use_both_schemes=0"
 GRUB
-    sudo update-grub
-fi
+sudo update-grub
 
 # 20. Keep SSH open while verifying a second login.
 printf '\nReady. Keep this session open and verify Fish in a second SSH login.\n'
+printf 'Then reboot manually to load driver, kernel and USB changes.\n'
 printf 'In the new login, run:\n  zellij attach --create lab\n  codex\n'
 printf 'Restore previous shell if needed: chsh -s %s\n' "$(cat "$save/previous-shell")"
