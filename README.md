@@ -6,9 +6,9 @@
 
 - Installs Git, Codex CLI, Zellij, `btop`, Fastfetch and Micro (default editor).
 - Backs up Fish settings, applies CachyOS defaults and switches the login shell to Fish.
-- Runs the [fan installer](https://github.com/labonsky/fancontrol-cloud-lab). Sensors work. Fan speed control is unresolved.
-- Installs the headless NVIDIA driver and CUDA Toolkit 13.5.
-- Runs the [Ethernet installer](https://github.com/labonsky/network-fixes-could-lab). Binds `lan5g` and `lan10g` to permanent MACs and installs the Backports kernel, headers and Realtek firmware for 10 GbE.
+- Runs [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/db262cb83875e210bb1f5ddaccba18d76204613034deb89131b0e354255eb6c0/fancontrol-cloud-lab-setup.sh). Sensors work. Fan speed control is unresolved.
+- Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/dba3ea8c578332c40500b1e2a5276ad375153da51e52a491105ebb4c294318b0/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
+- Runs [`network-fixes-could-lab-setup.sh`](https://github.com/labonsky/network-fixes-could-lab/blob/cb5ee0c890a108ddd860e4b3ea3886c73c175e755fe7e8339abc6dbbfd9d450f/network-fixes-could-lab-setup.sh). Binds `lan5g` and `lan10g` to permanent MACs and installs the Backports kernel, headers and Realtek firmware for 10 GbE.
 - Shortens USB boot timeouts.
 
 **Manual** — Debian, sudo access and Tailscale SSH before the run. Reboots and the Codex sign-in after it.
@@ -28,7 +28,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
-  echo '320684e03d9ff60e3f07a915e91f1b581d2952aed6e1d25d99a046f5c4eafb81  bootstrap.sh' | sha256sum -c -
+  echo '20e4ca96e9e0ad66b9ba54d7242f6ba83fb4f44d3ae3048b0503a4527c791ae9  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -45,7 +45,7 @@ btop --version
 printenv EDITOR VISUAL
 ```
 
-- Reboot. On a fresh install, rerun the [Ethernet installer](https://github.com/labonsky/network-fixes-could-lab) on the new kernel to name the 10 GbE port, then reboot again.
+- Reboot. On a fresh install, rerun [`network-fixes-could-lab-setup.sh`](https://github.com/labonsky/network-fixes-could-lab/blob/cb5ee0c890a108ddd860e4b3ea3886c73c175e755fe7e8339abc6dbbfd9d450f/README.md#install) on the new kernel to name the 10 GbE port, then reboot again.
 
 ```fish
 ip route show default
@@ -85,8 +85,6 @@ zellij attach --create lab
 ### Hardware
 
 - **Ethernet** — if setup fails, stay on the running kernel and follow the [recovery steps](https://github.com/labonsky/network-fixes-could-lab#recovery) before rebooting. The original backup is `/root/interfaces.before-lab-ethernet`.
-- **GPU rollback**
-  - Find the packages this run added in `/var/log/apt/history.log`. Preview with `sudo apt-get -s remove`, then repeat without `-s`.
-  - Remove `cuda-keyring` and `/etc/apt/sources.list.d/labonsky-contrib.list` if unused. Run `sudo apt update`.
+- **GPU** — see [driver and CUDA recovery](https://github.com/labonsky/nvidia-cloud-lab/blob/dba3ea8c578332c40500b1e2a5276ad375153da51e52a491105ebb4c294318b0/README.md#recovery).
 - **USB** — port `1-9` still fails. The 500 ms timeout and disabled fallback affect all ports. Slow devices may fail to connect.
 - **USB rollback** — run `sudo rm /etc/default/grub.d/99-usb-timeout.cfg`, then `sudo update-grub`. Reboot. A full rerun reapplies both settings.
