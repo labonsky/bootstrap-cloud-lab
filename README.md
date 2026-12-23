@@ -2,20 +2,21 @@
 
 ## TL;DR
 
-[bootstrap.sh](bootstrap.sh) rebuilds the lab host on Debian 13:
+[bootstrap.sh](bootstrap.sh) rebuilds the lab host on Debian 13.
 
 - Installs Git, Codex CLI, Zellij, `btop`, Fastfetch and Micro (default editor).
 - Backs up Fish settings, applies CachyOS defaults and switches the login shell to Fish.
-- Runs [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/aa7766fc4756c18b46b0230c67fd5c4b730f48c7bba0470f16ed176691f6d207/fancontrol-cloud-lab-setup.sh). Sensors work. Fan speed control is unresolved.
+- Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/aa7766fc4756c18b46b0230c67fd5c4b730f48c7bba0470f16ed176691f6d207/fancontrol-cloud-lab-setup.sh). Fan control still needs testing.
 - Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/e48934018fe166b4a29433e2ce08a4223874a238fa0953e25b8dbb83da7040b0/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
-- Runs [`network-fixes-could-lab-setup.sh`](https://github.com/labonsky/network-fixes-could-lab/blob/07000e0768896a95b93a0fed862afe4dd8cb262a05efbc0837cdd1655eea2dfb/network-fixes-could-lab-setup.sh). Binds `lan5g` and `lan10g` to permanent MACs and installs the Backports kernel, headers and Realtek firmware for 10 GbE.
+- Names `lan5g` and `lan10g` by MAC with [`network-fixes-could-lab-setup.sh`](https://github.com/labonsky/network-fixes-could-lab/blob/07000e0768896a95b93a0fed862afe4dd8cb262a05efbc0837cdd1655eea2dfb/network-fixes-could-lab-setup.sh).
+- Installs the Backports kernel, matching headers and Realtek firmware for 10 GbE.
 - Shortens USB boot timeouts.
 
-**Manual** — Debian, sudo access and Tailscale SSH before the run. Reboots and the Codex sign-in after it.
+**Before setup** — Debian 13, sudo access and Tailscale SSH.
 
 ## Install
 
-- Run in Bash as your regular user. The checksum covers the script, not the packages and tools it downloads.
+- Run in Bash as your regular user. The checksum below covers `bootstrap.sh` only.
 
 ```bash
 sudo apt update && sudo apt install -y curl ca-certificates
@@ -33,9 +34,9 @@ sudo apt update && sudo apt install -y curl ca-certificates
 )
 ```
 
-## Verify
+## Check the new login
 
-- Before closing the original session, open a second one. Expect both editor variables to print `micro`.
+- Keep SSH open and check a second login.
 
 ```fish
 fish --version
@@ -45,18 +46,40 @@ btop --version
 printenv EDITOR VISUAL
 ```
 
-- Reboot. On a fresh install, rerun [`network-fixes-could-lab-setup.sh`](https://github.com/labonsky/network-fixes-could-lab/blob/07000e0768896a95b93a0fed862afe4dd8cb262a05efbc0837cdd1655eea2dfb/README.md#install) on the new kernel to name the 10 GbE port, then reboot again.
+- Expect both editor variables to print `micro`.
+- After a successful install, reboot manually into the requested kernel.
+
+## Finish 10 GbE setup
+
+- **If prompted to name the port**, fetch the same installer again in Fish. Bootstrap removes its copy.
+
+```fish
+begin
+    set -l work (mktemp -d)
+    and set -l file "$work/network-fixes-could-lab-setup.sh"
+    and curl -fsSL https://raw.githubusercontent.com/labonsky/network-fixes-could-lab/07000e0768896a95b93a0fed862afe4dd8cb262a05efbc0837cdd1655eea2dfb/network-fixes-could-lab-setup.sh -o "$file"
+    and echo "a8a1fbcfe7b00916d4e1ff783a9bc3559334b102b626b5e5733c77fe4fd53f2f  $file" | sha256sum -c -
+    and sudo bash "$file"
+    and rm -f -- "$file"
+    and rmdir "$work"
+end
+```
+
+- Reboot again only if setup succeeds and requests it.
+
+## Verify hardware
 
 ```fish
 ip route show default
-ip -br link
+ip -br address
 nvidia-smi -L
 nvcc --version
 systemctl is-active coolercontrold
 ```
 
-- Expect the default route on `lan5g`, both RTX 5090s, CUDA 13.5 and `active`. `lan10g` has no address.
-- If the NVIDIA module does not load with Secure Boot on, enroll the DKMS key.
+- `lan5g` carries the default route. Leave `lan10g` unconfigured.
+- Check for two RTX 5090s and CUDA 13.5.
+- Expect `coolercontrold` to report `active`.
 
 ## Start work
 
@@ -69,22 +92,27 @@ cd cloud-lab
 zellij attach --create lab
 ```
 
+- Run `codex` in Zellij and sign in.
 - Start [Project 1 · OpenStack](https://github.com/labonsky/cloud-lab/blob/main/docs/01-openstack.md).
 
 ## Updates and recovery
 
-- Rerun `bootstrap.sh` to update. This can also upgrade the NVIDIA driver and kernel, so stop GPU work first and reboot afterwards.
+- Stop GPU work before rerunning bootstrap. It can upgrade the driver and kernel.
+- **Login** — restore Bash with `chsh -s /bin/bash` in the original session.
+- **Fish** — keep overrides in `config.fish`. Backups and the prior shell are in `~/.local/state/labonsky-bootstrap/`.
+- **APT** — `/etc/apt/preferences.d/labonsky-fish.pref` allows only Fish from `download.opensuse.org`.
+- **Fastfetch** — run `bash ~/projects/labonsky-bootstrap/bootstrap.sh --fastfetch-only` to upgrade an old layout without installing packages.
+- To restore Fastfetch defaults, move `~/.config/fastfetch/config.jsonc` aside.
+- **Ethernet** — on failure, stay on the running kernel. [Recovery](https://github.com/labonsky/network-fixes-could-lab#recovery) uses `/root/interfaces.before-lab-ethernet`.
+- **GPU** — see [Secure Boot and driver recovery](https://github.com/labonsky/nvidia-cloud-lab#recovery).
 
-### Shell and tools
+### Undo USB settings
 
-- Keep personal overrides in `config.fish`. Backups and the prior login shell are under `~/.local/state/labonsky-bootstrap/`.
-- If a new login fails, run `chsh -s /bin/bash` from the original session.
-- `/etc/apt/preferences.d/labonsky-fish.pref` blocks every package except Fish from `download.opensuse.org`.
-- `bash bootstrap.sh --fastfetch-only` upgrades older Fastfetch layouts without installing packages. Move `~/.config/fastfetch/config.jsonc` aside first to restore defaults.
+- Port `1-9` still fails. The 500 ms timeout and disabled fallback can affect slow devices on any port.
 
-### Hardware
+```fish
+sudo rm /etc/default/grub.d/99-usb-timeout.cfg
+and sudo update-grub
+```
 
-- **Ethernet** — if setup fails, stay on the running kernel and follow the [recovery steps](https://github.com/labonsky/network-fixes-could-lab#recovery) before rebooting. The original backup is `/root/interfaces.before-lab-ethernet`.
-- **GPU** — see [driver and CUDA recovery](https://github.com/labonsky/nvidia-cloud-lab/blob/e48934018fe166b4a29433e2ce08a4223874a238fa0953e25b8dbb83da7040b0/README.md#recovery).
-- **USB** — port `1-9` still fails. The 500 ms timeout and disabled fallback affect all ports. Slow devices may fail to connect.
-- **USB rollback** — run `sudo rm /etc/default/grub.d/99-usb-timeout.cfg`, then `sudo update-grub`. Reboot. A full rerun reapplies both settings.
+- Reboot after success. A full rerun reapplies both settings.
