@@ -275,6 +275,10 @@ if not contains -- "$HOME/.local/bin" $PATH
 end
 # Append Debian admin tools once. On Debian 13, /sbin points to /usr/sbin.
 fish_add_path --path --append /usr/local/sbin /usr/sbin
+# Follow the active CUDA toolkit in new Fish sessions.
+if test -x /usr/local/cuda/bin/nvcc
+    fish_add_path --path /usr/local/cuda/bin
+end
 if status is-interactive
     source "$__fish_config_dir/labonsky/cachyos.fish"
 end
@@ -342,8 +346,36 @@ if [[ $(getent passwd "$user" | cut -d: -f7) != "$fish_path" ]]; then
     sudo chsh -s "$fish_path" "$user"
 fi
 
-# 17. Use the same reviewed Ethernet installer as the standalone lab checkout.
 if [[ $(hostname -s) == labonsky-lab ]]; then
+    # 17. Fan setup installed DKMS and headers. Install the open driver before the kernel upgrade.
+    step 'Install the headless NVIDIA driver and CUDA Toolkit 13.5'
+    package_installed() {
+        [[ $(dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null) == installed ]]
+    }
+    missing=()
+    for package in nvidia-driver-cuda nvidia-kernel-open-dkms cuda-toolkit-13-5; do
+        package_installed "$package" || missing+=("$package")
+    done
+    if (( ${#missing[@]} )); then
+        cuda_repo=https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64
+        sources=$(apt-cache policy)
+        if [[ $sources != *'trixie/contrib '* ]]; then
+            echo 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian trixie contrib' |
+                sudo tee /etc/apt/sources.list.d/labonsky-contrib.list >/dev/null
+        fi
+        if [[ $sources != *"$cuda_repo"* ]] && ! package_installed cuda-keyring; then
+            get "$cuda_repo/cuda-keyring_1.1-1_all.deb" "$work/cuda-keyring.deb"
+            printf '%s  %s\n' d0d4ef986a44400f9db33c600ef33a985175e7cc63d805a10e1839c7a1e78f5f "$work/cuda-keyring.deb" |
+                sha256sum --check -
+            sudo dpkg -i "$work/cuda-keyring.deb"
+        fi
+        sudo apt-get -o APT::Update::Error-Mode=any update
+        sudo apt-get install -y --no-remove "${missing[@]}"
+        echo 'After bootstrap succeeds, reboot manually with KVM available. Check nvidia-smi -L and nvcc --version.'
+    fi
+    /usr/local/cuda-13.5/bin/nvcc --version
+
+    # 18. Use the same reviewed Ethernet installer as the standalone lab checkout.
     step 'Bind Ethernet names and check RTL8127 support'
     network_commit=e8dd4a0864030be62b11202edef5977ff4af487cc1b12a3d8fc66a099bd3c6aa
     network_sha256=fa64b52de05ecc8e25e1afd57a0404295591e36ae77ee751d18f2c317323d466
@@ -351,7 +383,7 @@ if [[ $(hostname -s) == labonsky-lab ]]; then
     printf '%s  %s\n' "$network_sha256" "$work/network-setup.sh" | sha256sum --check -
     sudo bash "$work/network-setup.sh"
 
-    # 18. Shorten the wait for USB 1-9 using the settings tested on this host.
+    # 19. Shorten the wait for USB 1-9 using the settings tested on this host.
     step 'Reduce USB enumeration delay on the next boot'
     sudo mkdir -p /etc/default/grub.d
     sudo tee /etc/default/grub.d/99-usb-timeout.cfg >/dev/null <<'GRUB'
@@ -360,7 +392,7 @@ GRUB
     sudo update-grub
 fi
 
-# 19. Keep the current SSH session as a fallback and show the recovery command.
+# 20. Keep the current SSH session as a fallback and show the recovery command.
 printf '\nReady. Keep this session open and verify Fish in a second SSH login.\n'
 printf 'In the new login, run:\n  zellij attach --create lab\n  codex\n'
 printf 'Restore previous shell if needed: chsh -s %s\n' "$(cat "$save/previous-shell")"
