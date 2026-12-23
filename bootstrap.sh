@@ -266,9 +266,9 @@ fi
 
 # 17. Use the same reviewed Ethernet installer as the standalone lab checkout.
 if [[ $(hostname -s) == labonsky-lab ]]; then
-    step 'Stage lan5g management and lan10g support for the next boot'
-    network_commit=39431b5fa39d7e357ea8b7919efe4435fc2144352ede2dd7a1fc1470bd5e18aa
-    network_sha256=6b579031fd103f970d2fdd37d1452fc7bc37a98adf463b0c54dc8eb754cfcc67
+    step 'Bind Ethernet names and check RTL8127 support'
+    network_commit=8d6a0417f02868f3d08a4ed1060e3f008c3ae952cb11604212afdd7c7df932c4
+    network_sha256=6ae98c5d16a9446e48ee2dbbca1628b50962b3c32ff90e189606326b6c900a2c
     get "https://raw.githubusercontent.com/labonsky/network-fixes-could-lab/$network_commit/setup.sh" "$work/network-setup.sh"
     printf '%s  %s\n' "$network_sha256" "$work/network-setup.sh" | sha256sum --check -
     sudo bash "$work/network-setup.sh"
