@@ -21,11 +21,15 @@ import sys
 from tempfile import NamedTemporaryFile
 from pathlib import Path
 
+def interface_key(name):
+    label = "Network" if name == "tailscale0" else "NIC"
+    return f"{label} ({name})"
+
 path = Path(sys.argv[1])
 if path.is_symlink():
     sys.exit(0)
 if path.exists():
-    # Only migrate the previous bootstrap Network module. Leave custom JSONC alone.
+    # Upgrade either previous bootstrap layout. Leave personal JSONC alone.
     try:
         config = json.loads(path.read_text())
     except ValueError:
@@ -37,7 +41,21 @@ if path.exists():
                 and 'sep = " | "' in item["text"]):
             break
     else:
-        sys.exit(0)
+        # Relabel existing generated rows without replacing their commands.
+        changed = False
+        for item in modules:
+            if not isinstance(item, dict) or item.get("type") != "command":
+                continue
+            key = item.get("key", "")
+            if key.startswith("Network (") and key.endswith(")"):
+                name = key[9:-1]
+                prefix = "ip -br address show dev " + shlex.quote(name) + " 2>/dev/null | awk "
+                if item.get("text", "").startswith(prefix) and key != interface_key(name):
+                    item["key"] = interface_key(name)
+                    changed = True
+        if not changed:
+            sys.exit(0)
+        index = None
 else:
     config = json.loads(subprocess.check_output(["fastfetch", "--gen-config", "-"]))
     modules = config["modules"]
@@ -55,8 +73,9 @@ for name in names:
         for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+[.]/) state = state (state ? " " : "") $i
         print (state ? state : "UNKNOWN")
     }'"""
-    rows.append({"type": "command", "key": "Network (" + name + ")", "text": command})
-modules[index:index + 1] = rows
+    rows.append({"type": "command", "key": interface_key(name), "text": command})
+if index is not None:
+    modules[index:index + 1] = rows
 path.parent.mkdir(parents=True, exist_ok=True)
 with NamedTemporaryFile("w", dir=path.parent, delete=False) as output:
     json.dump(config, output, indent=2)
