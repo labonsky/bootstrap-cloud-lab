@@ -294,12 +294,12 @@ fish -ic '
 '
 
 # 15. Fan setup also installs DKMS and kernel headers for NVIDIA.
-step 'Install fan control'
-fan_commit=afdfe82b7e15a97a44d8f43708c71c04e14760eae674d18c94a16c2aa69167dc
+step 'fancontrol-cloud-lab-setup.sh'
+fan_commit=aa7766fc4756c18b46b0230c67fd5c4b730f48c7bba0470f16ed176691f6d207
 fan_sha256=5771e585ffd6701768ec4923c63521b7cd6c6303c6c5c10661ea29da446b6f5f
-get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/setup.sh" "$work/fan-setup.sh"
-printf '%s  %s\n' "$fan_sha256" "$work/fan-setup.sh" | sha256sum --check -
-bash "$work/fan-setup.sh"
+get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/fancontrol-cloud-lab-setup.sh" "$work/fancontrol-cloud-lab-setup.sh"
+printf '%s  %s\n' "$fan_sha256" "$work/fancontrol-cloud-lab-setup.sh" | sha256sum --check -
+bash "$work/fancontrol-cloud-lab-setup.sh"
 
 # 16. Switch the login shell only after validation.
 fish_path=$(command -v fish)
@@ -309,26 +309,20 @@ if [[ $(getent passwd "$user" | cut -d: -f7) != "$fish_path" ]]; then
 fi
 
 # 17. Fan setup installed DKMS and headers. Install the open driver before the kernel upgrade.
-step 'Install the headless NVIDIA driver and CUDA Toolkit 13.5'
-cuda_repo=https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64
-echo 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian trixie contrib' |
-    sudo tee /etc/apt/sources.list.d/labonsky-contrib.list >/dev/null
-get "$cuda_repo/cuda-keyring_1.1-1_all.deb" "$work/cuda-keyring.deb"
-printf '%s  %s\n' d0d4ef986a44400f9db33c600ef33a985175e7cc63d805a10e1839c7a1e78f5f "$work/cuda-keyring.deb" |
-    sha256sum --check -
-# Keep a newer keyring if APT has already upgraded it.
-sudo dpkg --refuse-downgrade --install "$work/cuda-keyring.deb"
-sudo apt-get -o APT::Update::Error-Mode=any update
-sudo apt-get install -y --no-remove nvidia-driver-cuda nvidia-kernel-open-dkms cuda-toolkit-13-5
-/usr/local/cuda-13.5/bin/nvcc --version
+step 'nvidia-cloud-lab-setup.sh'
+nvidia_commit=e48934018fe166b4a29433e2ce08a4223874a238fa0953e25b8dbb83da7040b0
+nvidia_sha256=ddfe8e43952376e83bb43b1d440375a28a2f59de936ca3e37f2957115bf6cb32
+get "https://raw.githubusercontent.com/labonsky/nvidia-cloud-lab/$nvidia_commit/nvidia-cloud-lab-setup.sh" "$work/nvidia-cloud-lab-setup.sh"
+printf '%s  %s\n' "$nvidia_sha256" "$work/nvidia-cloud-lab-setup.sh" | sha256sum --check -
+bash "$work/nvidia-cloud-lab-setup.sh"
 
-# 18. Use the same reviewed Ethernet installer as the standalone lab checkout.
-step 'Bind Ethernet names and install RTL8127 support'
-network_commit=ee8d5780f1504b603ea45f12dbb07758da2d3da9fefcf45b2ec61a5365c615ca
+# 18. Bind Ethernet names and install RTL8127 support.
+step 'network-fixes-could-lab-setup.sh'
+network_commit=07000e0768896a95b93a0fed862afe4dd8cb262a05efbc0837cdd1655eea2dfb
 network_sha256=a8a1fbcfe7b00916d4e1ff783a9bc3559334b102b626b5e5733c77fe4fd53f2f
-get "https://raw.githubusercontent.com/labonsky/network-fixes-could-lab/$network_commit/setup.sh" "$work/network-setup.sh"
-printf '%s  %s\n' "$network_sha256" "$work/network-setup.sh" | sha256sum --check -
-sudo bash "$work/network-setup.sh"
+get "https://raw.githubusercontent.com/labonsky/network-fixes-could-lab/$network_commit/network-fixes-could-lab-setup.sh" "$work/network-fixes-could-lab-setup.sh"
+printf '%s  %s\n' "$network_sha256" "$work/network-fixes-could-lab-setup.sh" | sha256sum --check -
+sudo bash "$work/network-fixes-could-lab-setup.sh"
 
 # 19. Shorten the wait for USB 1-9 using the settings tested on this host.
 step 'Reduce USB enumeration delay on the next boot'
