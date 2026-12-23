@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Debian 13 amd64, after Tailscale SSH is connected. Run as your normal sudo user.
-# Stage Ethernet changes on labonsky-lab. Leave SSH and Tailscale running.
+# Stage Ethernet and USB boot changes on labonsky-lab. Leave SSH and Tailscale running.
 
 # 01. Stop on errors, unset variables and failed pipeline stages. Inherit the error trap in functions.
 set -Eeuo pipefail
@@ -350,9 +350,17 @@ if [[ $(hostname -s) == labonsky-lab ]]; then
     get "https://raw.githubusercontent.com/labonsky/network-fixes-could-lab/$network_commit/setup.sh" "$work/network-setup.sh"
     printf '%s  %s\n' "$network_sha256" "$work/network-setup.sh" | sha256sum --check -
     sudo bash "$work/network-setup.sh"
+
+    # 18. Shorten the wait for USB 1-9 using the settings tested on this host.
+    step 'Reduce USB enumeration delay on the next boot'
+    sudo mkdir -p /etc/default/grub.d
+    sudo tee /etc/default/grub.d/99-usb-timeout.cfg >/dev/null <<'GRUB'
+GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT usbcore.initial_descriptor_timeout=500 usbcore.use_both_schemes=0"
+GRUB
+    sudo update-grub
 fi
 
-# 18. Keep the current SSH session as a fallback and show the recovery command.
+# 19. Keep the current SSH session as a fallback and show the recovery command.
 printf '\nReady. Keep this session open and verify Fish in a second SSH login.\n'
 printf 'In the new login, run:\n  zellij attach --create lab\n  codex\n'
 printf 'Restore previous shell if needed: chsh -s %s\n' "$(cat "$save/previous-shell")"

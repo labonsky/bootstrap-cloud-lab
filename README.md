@@ -57,7 +57,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
-  echo 'd4940b74c9e45be3bd05761b38048e178f4909cd8fde35ed0fc47951ee535606  bootstrap.sh' | sha256sum -c -
+  echo 'f4fe051bee25ee22f6f1b5d06d63c453e3d390a25c1ebef357c3bebb11bdc90e  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -79,6 +79,12 @@ Run `bash bootstrap.sh --fastfetch-only` as your regular user to upgrade earlier
 On `labonsky-lab`, bootstrap verifies the [network installer](https://github.com/labonsky/network-fixes-could-lab/blob/e8dd4a0864030be62b11202edef5977ff4af487cc1b12a3d8fc66a099bd3c6aa/setup.sh) and runs it with sudo. Enable both onboard LAN controllers in UEFI and keep 5 GbE connected. Use the existing Debian allow-hotplug DHCP configuration on the RTL8126.
 
 After reboot, `lan5g` keeps DHCP. The installer names the RTL8127 `lan10g` and leaves it unconfigured. If the running driver lacks RTL8127 support, it installs a Debian Backports kernel, headers and Realtek firmware. After booting the new kernel, rerun the linked network installer with `sudo bash setup.sh` from its checkout to bind the newly visible MAC. Reboot again when prompted. The original interface configuration is saved in `/root/interfaces.before-lab-ethernet`. A kernel installation failure leaves the staged interface names in place. Resolve the error before restarting. Check a second SSH login first. Reboot manually with KVM available only after successful staging. Follow the [verification and recovery instructions](https://github.com/labonsky/network-fixes-could-lab/blob/e8dd4a0864030be62b11202edef5977ff4af487cc1b12a3d8fc66a099bd3c6aa/README.md).
+
+### USB boot delay
+
+Only on `labonsky-lab`, bootstrap writes `/etc/default/grub.d/99-usb-timeout.cfg` and runs `update-grub`. The next normal boot uses `usbcore.initial_descriptor_timeout=500` and `usbcore.use_both_schemes=0`. These shorten the wait for USB port `1-9` on this machine. The port still fails to enumerate. Both settings apply to all USB devices, so slow peripherals or devices that need the fallback may fail to connect.
+
+To restore the defaults, run `sudo rm /etc/default/grub.d/99-usb-timeout.cfg` followed by `sudo update-grub`, then reboot when ready. A full bootstrap run reapplies the settings.
 
 ## 4. Open a new SSH session and start work
 
