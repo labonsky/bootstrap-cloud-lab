@@ -1,6 +1,6 @@
 # labonsky-bootstrap
 
-Set up a Debian 13 amd64 host for remote work with Fish, the CachyOS shell configuration, Zellij, Micro, Codex and Git. Configure Tailscale SSH yourself. On `labonsky-lab`, bootstrap binds Ethernet names to MAC addresses and installs a backports kernel if needed. Confirm KVM access before running it. SSH stays up and reboot is manual.
+Set up a Debian 13 amd64 host for remote work with Fish, the CachyOS shell configuration, Zellij, Micro, Codex and Git. Configure Tailscale SSH yourself. On `labonsky-lab`, bootstrap installs the headless NVIDIA driver and CUDA Toolkit 13.5, binds Ethernet names to MAC addresses and installs a backports kernel if needed. Confirm KVM access before running it. SSH stays up and reboot is manual.
 
 ## 1. Install Debian
 
@@ -57,7 +57,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
-  echo 'f4fe051bee25ee22f6f1b5d06d63c453e3d390a25c1ebef357c3bebb11bdc90e  bootstrap.sh' | sha256sum -c -
+  echo '79dd4a3ee9ab20d4d1286730cd76a40a62f582205ee4660e25eb103adbabe6f9  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -67,6 +67,14 @@ The checksum covers [bootstrap.sh](bootstrap.sh). Review it before running. The 
 ### Fan control
 
 This bootstrap targets labonsky-lab. It verifies and runs the [fan setup script](https://github.com/labonsky/fancontrol-cloud-lab/blob/0b0d2afe94863c85da6dd8f7a9a0fc00ee745896b29faf6f444b427ce14f3942/setup.sh) for the X870E AORUS MASTER X3D ICE. See [fancontrol-cloud-lab](https://github.com/labonsky/fancontrol-cloud-lab) for first login.
+
+### NVIDIA and CUDA on labonsky-lab
+
+After fan setup supplies DKMS and kernel headers, bootstrap installs missing packages from [NVIDIA’s Debian 13 repository](https://docs.nvidia.com/datacenter/tesla/driver-installation-guide/latest/debian.html). It checks for `nvidia-driver-cuda`, `nvidia-kernel-open-dkms` and `cuda-toolkit-13-5`. It enables Debian contrib and verifies the NVIDIA keyring download when needed. Fresh installs use the repository’s current driver. If all three packages are installed, this step only checks the compiler. New Fish sessions use `/usr/local/cuda/bin` when available.
+
+After a fresh driver install, finish bootstrap and reboot manually with KVM available. In a new Fish login, run `nvidia-smi -L` to check for both RTX 5090s and `nvcc --version` to check the compiler. If Secure Boot is enabled, you may need to enroll the DKMS signing key at the console.
+
+To undo this step, check `/var/log/apt/history.log` and preview removal with `sudo apt-get -s remove` followed by only the packages added on this run. Review the plan before repeating without `-s`. Remove `cuda-keyring` and `/etc/apt/sources.list.d/labonsky-contrib.list` only if added here and no longer needed. Refresh APT after changing sources.
 
 ### Fastfetch network display
 
