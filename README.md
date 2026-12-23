@@ -57,7 +57,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
-  echo '79dd4a3ee9ab20d4d1286730cd76a40a62f582205ee4660e25eb103adbabe6f9  bootstrap.sh' | sha256sum -c -
+  echo 'eedad31cd4a9136da23a402e6cb16022b5c8edf5f5777028c4a4f9c191b2686c  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -104,6 +104,7 @@ zellij --version
 codex --version
 git --version
 micro --version
+btop --version
 printenv EDITOR VISUAL
 ```
 
@@ -150,6 +151,7 @@ The installer fetches the latest default branch of CachyOS Fish on each run. It 
 
 - Installs Debian command-line utilities and adds the signed stable Fish APT source for the latest upstream major release. The APT preference deprioritizes other packages from download.opensuse.org, so review it if you already use that host for other software.
 - Installs Codex and Zellij in ~/.local/bin. Checks Zellij against the GitHub release digest.
+- Installs `btop` from Debian. Run `btop` to monitor system resources and processes.
 - Installs Micro from Debian and sets `EDITOR` and `VISUAL` to `micro` in new Fish sessions. Both lines from `printenv` should read `micro`. To use another editor, override these variables in your personal `config.fish`.
 - Adds `/usr/local/sbin` and `/usr/sbin` to your Fish `PATH` for both interactive and noninteractive sessions. Commands that need root still require `sudo`.
 - Uses [CachyOS Fish](https://github.com/CachyOS/cachyos-fish-config) with Debian package aliases, Pure, Fisher, Autopair, eza and Fastfetch. Omits desktop notifications and Arch-specific maintenance helpers.
