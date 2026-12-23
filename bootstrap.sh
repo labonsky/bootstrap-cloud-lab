@@ -318,7 +318,7 @@ bash "$work/nvidia-cloud-lab-setup.sh"
 
 # 18. Bind Ethernet names and install RTL8127 support.
 step 'network-fixes-cloud-lab-setup.sh'
-network_commit=7bbc8b23ee4cef6b6ab71c990d4528d3501cd27a75eb2e2f9498e339e462c15e
+network_commit=6d97116f40c78065feea6d2c33cf3fe5ed7ccc59d225ca1fd7efe1433cc45c0e
 network_sha256=a8a1fbcfe7b00916d4e1ff783a9bc3559334b102b626b5e5733c77fe4fd53f2f
 get "https://raw.githubusercontent.com/labonsky/network-fixes-cloud-lab/$network_commit/network-fixes-cloud-lab-setup.sh" "$work/network-fixes-cloud-lab-setup.sh"
 printf '%s  %s\n' "$network_sha256" "$work/network-fixes-cloud-lab-setup.sh" | sha256sum --check -

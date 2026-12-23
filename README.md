@@ -8,7 +8,7 @@
 - Backs up Fish settings, applies CachyOS defaults and switches the login shell to Fish.
 - Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/aa7766fc4756c18b46b0230c67fd5c4b730f48c7bba0470f16ed176691f6d207/fancontrol-cloud-lab-setup.sh). Fan control still needs testing.
 - Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/e48934018fe166b4a29433e2ce08a4223874a238fa0953e25b8dbb83da7040b0/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
-- Names `lan5g` and `lan10g` by MAC with [`network-fixes-cloud-lab-setup.sh`](https://github.com/labonsky/network-fixes-cloud-lab/blob/7bbc8b23ee4cef6b6ab71c990d4528d3501cd27a75eb2e2f9498e339e462c15e/network-fixes-cloud-lab-setup.sh).
+- Names `lan5g` and `lan10g` by MAC with [`network-fixes-cloud-lab-setup.sh`](https://github.com/labonsky/network-fixes-cloud-lab/blob/6d97116f40c78065feea6d2c33cf3fe5ed7ccc59d225ca1fd7efe1433cc45c0e/network-fixes-cloud-lab-setup.sh).
 - Installs the Backports kernel, matching headers and Realtek firmware for 10 GbE.
 - Shortens USB boot timeouts.
 
@@ -29,7 +29,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/bootstrap-cloud-lab/main/bootstrap.sh -o bootstrap.sh
-  echo '461e7d46302f48fc3c6c940a0dcecfd081621ada0942727f42ffac8d45dab42b  bootstrap.sh' | sha256sum -c -
+  echo '697c5d5807c5eccd2c54df9a124ae13b323042443078ab4a6a67ecfa541f61e8  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -57,7 +57,7 @@ printenv EDITOR VISUAL
 begin
     set -l work (mktemp -d)
     and set -l file "$work/network-fixes-cloud-lab-setup.sh"
-    and curl -fsSL https://raw.githubusercontent.com/labonsky/network-fixes-cloud-lab/7bbc8b23ee4cef6b6ab71c990d4528d3501cd27a75eb2e2f9498e339e462c15e/network-fixes-cloud-lab-setup.sh -o "$file"
+    and curl -fsSL https://raw.githubusercontent.com/labonsky/network-fixes-cloud-lab/6d97116f40c78065feea6d2c33cf3fe5ed7ccc59d225ca1fd7efe1433cc45c0e/network-fixes-cloud-lab-setup.sh -o "$file"
     and echo "a8a1fbcfe7b00916d4e1ff783a9bc3559334b102b626b5e5733c77fe4fd53f2f  $file" | sha256sum -c -
     and sudo bash "$file"
     and rm -f -- "$file"
