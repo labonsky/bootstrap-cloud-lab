@@ -11,6 +11,82 @@ step() { printf '\n== %s ==\n' "$*"; }
 # 02. Check the machine and account before making changes.
 # Run as the SSH user so the home directory, plugins and login shell belong to that user.
 (( EUID != 0 )) || die 'Run bash bootstrap.sh as your normal sudo-enabled user.'
+# Separate Fastfetch modules keep the logo and keys aligned on each line.
+configure_fastfetch() {
+    python3 - "${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/config.jsonc" <<'PYFETCH'
+import json
+import shlex
+import subprocess
+import sys
+from tempfile import NamedTemporaryFile
+from pathlib import Path
+
+labels = {"lan5g": "NIC 1", "lan10g": "NIC 2", "tailscale0": "VPN"}
+
+def interface_row(name):
+    command = "ip -br address show dev " + shlex.quote(name) + """ 2>/dev/null | awk '{
+        state = ($2 == "UNKNOWN" ? "" : $2)
+        for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+[.]/) state = state (state ? " " : "") $i
+        print $1, (state ? state : "UNKNOWN")
+    }'"""
+    return {"type": "command", "key": labels.get(name, "Interface"), "text": command}
+
+path = Path(sys.argv[1])
+if path.is_symlink():
+    sys.exit(0)
+if path.exists():
+    # Upgrade previous bootstrap layout. Leave personal JSONC alone.
+    try:
+        config = json.loads(path.read_text())
+    except ValueError:
+        sys.exit(0)
+    modules = config.get("modules", [])
+    for index, item in enumerate(modules):
+        if (isinstance(item, dict) and item.get("key") == "Network"
+                and item.get("text", "").startswith("ip -br address | awk '$1 != \"lo\" {")
+                and 'sep = " | "' in item["text"]):
+            break
+    else:
+        # Move the name into the value only for rows created by earlier installers.
+        changed = False
+        for item in modules:
+            if not isinstance(item, dict) or item.get("type") != "command":
+                continue
+            key = item.get("key", "")
+            if key.startswith(("Network (", "NIC (")) and key.endswith(")"):
+                name = key.split("(", 1)[1][:-1]
+                prefix = "ip -br address show dev " + shlex.quote(name) + " 2>/dev/null | awk "
+                if item.get("text", "").startswith(prefix):
+                    item.update(interface_row(name))
+                    changed = True
+        if not changed:
+            sys.exit(0)
+        index = None
+else:
+    config = json.loads(subprocess.check_output(["fastfetch", "--gen-config", "-"]))
+    modules = config["modules"]
+    index = next((i for i, m in enumerate(modules)
+                  if (m if isinstance(m, str) else m["type"]).lower() == "localip"), len(modules))
+
+if index is not None:
+    # Reserve both lab NIC numbers even before the first reboot.
+    names = list(labels)
+    names += sorted(p.name for p in Path("/sys/class/net").iterdir()
+                    if p.name != "lo" and p.name not in labels)
+    modules[index:index + 1] = [interface_row(name) for name in names]
+path.parent.mkdir(parents=True, exist_ok=True)
+with NamedTemporaryFile("w", dir=path.parent, delete=False) as output:
+    json.dump(config, output, indent=2)
+    output.write("\n")
+Path(output.name).replace(path)
+PYFETCH
+}
+
+if [[ ${1:-} == --fastfetch-only ]]; then
+    configure_fastfetch
+    exit 0
+fi
+
 source /etc/os-release
 # The APT source targets Debian 13 and the Zellij download targets 64-bit x86.
 [[ $ID == debian && ${VERSION_CODENAME:-} == trixie && $(dpkg --print-architecture) == amd64 ]] ||
@@ -49,39 +125,7 @@ if ! command -v bat >/dev/null; then
     ln -s /usr/bin/batcat "$bin/bat"
 fi
 
-# Fastfetch normally hides disconnected interfaces. Keep its default layout and
-# replace LocalIP with one live summary, without overwriting a personal config.
-fetch_dir="${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch"
-if [[ ! -e "$fetch_dir/config.jsonc" && ! -L "$fetch_dir/config.jsonc" ]]; then
-    mkdir -p "$fetch_dir"
-    fastfetch --gen-config "$work/fastfetch.jsonc"
-    python3 - "$work/fastfetch.jsonc" "$fetch_dir/config.jsonc" <<'PYFETCH'
-import json
-import sys
-from pathlib import Path
-
-config = json.loads(Path(sys.argv[1]).read_text())
-modules = config["modules"]
-# Read all links in one call. Tunnel devices can report UNKNOWN even when usable.
-command = """ip -br address | awk '$1 != "lo" {
-    printf "%s%s", sep, $1
-    if ($2 != "UNKNOWN") printf " %s", $2
-    for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+[.]/) printf " %s", $i
-    sep = " | "
-}'"""
-network = {"type": "command", "key": "Network", "text": command}
-for index, module in enumerate(modules):
-    kind = module if isinstance(module, str) else module["type"]
-    if kind.lower() == "localip":
-        modules[index] = network
-        break
-else:
-    modules.append(network)
-with open(sys.argv[2], "x") as output:
-    json.dump(config, output, indent=2)
-    output.write("\n")
-PYFETCH
-fi
+configure_fastfetch
 
 # 05. Discover the stable Fish channel on every run so upgrades need no version edit.
 step 'Select the latest stable Fish release channel for Debian 13'
