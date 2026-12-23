@@ -57,7 +57,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
-  echo 'd7766766dac6b40231be2b3b0c56fffef7bab2ef64a6388b9a929f2193153af0  bootstrap.sh' | sha256sum -c -
+  echo 'bfcd3a0dc8b1d4bb8a0016145c7497e3f04fcecd05c55ec151a41c17fc8bfd20  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -70,9 +70,9 @@ This bootstrap targets labonsky-lab. It verifies and runs the [fan setup script]
 
 ### Onboard Ethernet
 
-On `labonsky-lab`, bootstrap verifies the [network installer](https://github.com/labonsky/network-fixes-could-lab/blob/6765d773708b00728b502e0af69f2f46f396799b7506021c74f11a036d801aa6/setup.sh) and runs it with sudo. Enable both onboard LAN controllers in UEFI and keep 5 GbE connected. Use the existing Debian allow-hotplug DHCP configuration on the RTL8126.
+On `labonsky-lab`, bootstrap verifies the [network installer](https://github.com/labonsky/network-fixes-could-lab/blob/39431b5fa39d7e357ea8b7919efe4435fc2144352ede2dd7a1fc1470bd5e18aa/setup.sh) and runs it with sudo. Enable both onboard LAN controllers in UEFI and keep 5 GbE connected. Use the existing Debian allow-hotplug DHCP configuration on the RTL8126.
 
-After reboot, `lan5g` keeps DHCP. The RTL8127 becomes `lan10g` with its link enabled and no DHCP. The installer uses Debian Backports for kernel, headers and Realtek firmware. The original interface configuration is saved in `/root/interfaces.before-lab-ethernet`. If installation fails, inspect the error before restarting. Check a second SSH login first, then reboot manually with KVM available. Follow the [verification and recovery instructions](https://github.com/labonsky/network-fixes-could-lab/blob/6765d773708b00728b502e0af69f2f46f396799b7506021c74f11a036d801aa6/README.md).
+After reboot, `lan5g` keeps DHCP. The RTL8127 becomes `lan10g` with its link enabled and no DHCP. The installer uses Debian Backports for kernel, headers and Realtek firmware. The original interface configuration is saved in `/root/interfaces.before-lab-ethernet`. If installation fails, inspect the error before restarting. Check a second SSH login first, then reboot manually with KVM available. Follow the [verification and recovery instructions](https://github.com/labonsky/network-fixes-could-lab/blob/39431b5fa39d7e357ea8b7919efe4435fc2144352ede2dd7a1fc1470bd5e18aa/README.md).
 
 ## 4. Open a new SSH session and start work
 
