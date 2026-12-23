@@ -21,15 +21,21 @@ import sys
 from tempfile import NamedTemporaryFile
 from pathlib import Path
 
-def interface_key(name):
-    label = "Network" if name == "tailscale0" else "NIC"
-    return f"{label} ({name})"
+labels = {"lan5g": "NIC 1", "lan10g": "NIC 2", "tailscale0": "VPN"}
+
+def interface_row(name):
+    command = "ip -br address show dev " + shlex.quote(name) + """ 2>/dev/null | awk '{
+        state = ($2 == "UNKNOWN" ? "" : $2)
+        for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+[.]/) state = state (state ? " " : "") $i
+        print $1, (state ? state : "UNKNOWN")
+    }'"""
+    return {"type": "command", "key": labels.get(name, "Interface"), "text": command}
 
 path = Path(sys.argv[1])
 if path.is_symlink():
     sys.exit(0)
 if path.exists():
-    # Upgrade either previous bootstrap layout. Leave personal JSONC alone.
+    # Upgrade previous bootstrap layout. Leave personal JSONC alone.
     try:
         config = json.loads(path.read_text())
     except ValueError:
@@ -41,17 +47,17 @@ if path.exists():
                 and 'sep = " | "' in item["text"]):
             break
     else:
-        # Relabel existing generated rows without replacing their commands.
+        # Move the name into the value only for rows created by earlier installers.
         changed = False
         for item in modules:
             if not isinstance(item, dict) or item.get("type") != "command":
                 continue
             key = item.get("key", "")
-            if key.startswith("Network (") and key.endswith(")"):
-                name = key[9:-1]
+            if key.startswith(("Network (", "NIC (")) and key.endswith(")"):
+                name = key.split("(", 1)[1][:-1]
                 prefix = "ip -br address show dev " + shlex.quote(name) + " 2>/dev/null | awk "
-                if item.get("text", "").startswith(prefix) and key != interface_key(name):
-                    item["key"] = interface_key(name)
+                if item.get("text", "").startswith(prefix):
+                    item.update(interface_row(name))
                     changed = True
         if not changed:
             sys.exit(0)
@@ -62,20 +68,12 @@ else:
     index = next((i for i, m in enumerate(modules)
                   if (m if isinstance(m, str) else m["type"]).lower() == "localip"), len(modules))
 
-# Include the final names even when bootstrap runs before the first reboot.
-names = ["lan5g", "lan10g", "tailscale0"]
-names += sorted(p.name for p in Path("/sys/class/net").iterdir()
-                if p.name != "lo" and p.name not in names)
-rows = []
-for name in names:
-    command = "ip -br address show dev " + shlex.quote(name) + """ 2>/dev/null | awk '{
-        state = ($2 == "UNKNOWN" ? "" : $2)
-        for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+[.]/) state = state (state ? " " : "") $i
-        print (state ? state : "UNKNOWN")
-    }'"""
-    rows.append({"type": "command", "key": interface_key(name), "text": command})
 if index is not None:
-    modules[index:index + 1] = rows
+    # Reserve both lab NIC numbers even before the first reboot.
+    names = list(labels)
+    names += sorted(p.name for p in Path("/sys/class/net").iterdir()
+                    if p.name != "lo" and p.name not in labels)
+    modules[index:index + 1] = [interface_row(name) for name in names]
 path.parent.mkdir(parents=True, exist_ok=True)
 with NamedTemporaryFile("w", dir=path.parent, delete=False) as output:
     json.dump(config, output, indent=2)

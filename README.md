@@ -57,7 +57,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/labonsky-bootstrap/main/bootstrap.sh -o bootstrap.sh
-  echo '63c00a6cc74195380af96eb4074718c7ae48b4efc6bdb42d9c801bd9468d27d4  bootstrap.sh' | sha256sum -c -
+  echo 'd4940b74c9e45be3bd05761b38048e178f4909cd8fde35ed0fc47951ee535606  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -70,9 +70,9 @@ This bootstrap targets labonsky-lab. It verifies and runs the [fan setup script]
 
 ### Fastfetch network display
 
-The Fish greeting and standalone `fastfetch` command show one row per interface. The first three rows are `NIC (lan5g)`, `NIC (lan10g)` and `Network (tailscale0)` when present. Setup also includes other non-loopback interfaces it finds. Link state and IPv4 addresses refresh each time Fastfetch runs. Disconnected ports stay visible.
+The Fish greeting and standalone `fastfetch` command show one row per interface. `NIC 1` shows lan5g, `NIC 2` shows lan10g and `VPN` shows tailscale0. Setup also includes other non-loopback interfaces it finds. Link state and IPv4 addresses refresh each time Fastfetch runs. Disconnected ports stay visible.
 
-Run `bash bootstrap.sh --fastfetch-only` as your regular user to upgrade either previous network layout without installing packages or touching networking. This uses the existing Fastfetch, iproute2 and Python installation. It preserves unrelated personal configs. To restore Fastfetch defaults, move the generated `~/.config/fastfetch/config.jsonc` aside (under `$XDG_CONFIG_HOME` if set).
+Run `bash bootstrap.sh --fastfetch-only` as your regular user to upgrade earlier network layouts without installing packages or touching networking. This uses the existing Fastfetch, iproute2 and Python installation. It preserves unrelated personal configs. To restore Fastfetch defaults, move the generated `~/.config/fastfetch/config.jsonc` aside (under `$XDG_CONFIG_HOME` if set).
 
 ### Onboard Ethernet
 
