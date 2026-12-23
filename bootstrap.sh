@@ -295,7 +295,7 @@ fish -ic '
 
 # 15. Fan setup also installs DKMS and kernel headers for NVIDIA.
 step 'fancontrol-cloud-lab-setup.sh'
-fan_commit=db262cb83875e210bb1f5ddaccba18d76204613034deb89131b0e354255eb6c0
+fan_commit=aa7766fc4756c18b46b0230c67fd5c4b730f48c7bba0470f16ed176691f6d207
 fan_sha256=5771e585ffd6701768ec4923c63521b7cd6c6303c6c5c10661ea29da446b6f5f
 get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/fancontrol-cloud-lab-setup.sh" "$work/fancontrol-cloud-lab-setup.sh"
 printf '%s  %s\n' "$fan_sha256" "$work/fancontrol-cloud-lab-setup.sh" | sha256sum --check -
@@ -310,7 +310,7 @@ fi
 
 # 17. Fan setup installed DKMS and headers. Install the open driver before the kernel upgrade.
 step 'nvidia-cloud-lab-setup.sh'
-nvidia_commit=dba3ea8c578332c40500b1e2a5276ad375153da51e52a491105ebb4c294318b0
+nvidia_commit=e48934018fe166b4a29433e2ce08a4223874a238fa0953e25b8dbb83da7040b0
 nvidia_sha256=ddfe8e43952376e83bb43b1d440375a28a2f59de936ca3e37f2957115bf6cb32
 get "https://raw.githubusercontent.com/labonsky/nvidia-cloud-lab/$nvidia_commit/nvidia-cloud-lab-setup.sh" "$work/nvidia-cloud-lab-setup.sh"
 printf '%s  %s\n' "$nvidia_sha256" "$work/nvidia-cloud-lab-setup.sh" | sha256sum --check -
@@ -318,7 +318,7 @@ bash "$work/nvidia-cloud-lab-setup.sh"
 
 # 18. Bind Ethernet names and install RTL8127 support.
 step 'network-fixes-could-lab-setup.sh'
-network_commit=cb5ee0c890a108ddd860e4b3ea3886c73c175e755fe7e8339abc6dbbfd9d450f
+network_commit=07000e0768896a95b93a0fed862afe4dd8cb262a05efbc0837cdd1655eea2dfb
 network_sha256=a8a1fbcfe7b00916d4e1ff783a9bc3559334b102b626b5e5733c77fe4fd53f2f
 get "https://raw.githubusercontent.com/labonsky/network-fixes-could-lab/$network_commit/network-fixes-could-lab-setup.sh" "$work/network-fixes-could-lab-setup.sh"
 printf '%s  %s\n' "$network_sha256" "$work/network-fixes-could-lab-setup.sh" | sha256sum --check -
