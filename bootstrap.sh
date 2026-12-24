@@ -300,6 +300,8 @@ fan_sha256=5771e585ffd6701768ec4923c63521b7cd6c6303c6c5c10661ea29da446b6f5f
 get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/fancontrol-cloud-lab-setup.sh" "$work/fancontrol-cloud-lab-setup.sh"
 printf '%s  %s\n' "$fan_sha256" "$work/fancontrol-cloud-lab-setup.sh" | sha256sum --check -
 bash "$work/fancontrol-cloud-lab-setup.sh"
+step 'Share CoolerControl on the tailnet (TCP 11987)'
+sudo tailscale serve --bg --tcp=11987 tcp://127.0.0.1:11987
 
 # 16. Switch the login shell only after validation.
 fish_path=$(command -v fish)
