@@ -10,8 +10,8 @@
 - Shares [CoolerControl with FW13](https://github.com/labonsky/fancontrol-cloud-lab#fw13-browser-access) over Tailscale Serve on TCP `11987`.
 - Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/8387a6362eaaa641d085da4c8e0a96df858832b6708cb9d34f287fa7d6da0ef8/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
 - On fresh installs, stages the [CoolerControl snapshot](https://github.com/labonsky/fancontrol-cloud-lab#first-boot-after-cuda-installation) after CUDA. Existing CoolerControl installations are skipped.
-- Names `lan5g` and `lan10g` by MAC with [`network-fixes-cloud-lab-setup.sh`](https://github.com/labonsky/network-fixes-cloud-lab/blob/6d97116f40c78065feea6d2c33cf3fe5ed7ccc59d225ca1fd7efe1433cc45c0e/network-fixes-cloud-lab-setup.sh).
-- Installs the Backports kernel, matching headers and Realtek firmware for 10 GbE.
+- Names `lan5g` and `lan10g` by MAC with [`network-fixes-cloud-lab-setup.sh`](https://github.com/labonsky/network-fixes-cloud-lab/blob/bb702c38ad5e2a7075ab30fde7bc99dd68752d8620245bb3fb8b3d13496257ec/network-fixes-cloud-lab-setup.sh).
+- Installs the Backports kernel, matching headers and Realtek firmware for 10 GbE. Stages DHCP on `lan10g` only when it negotiates 10000 Mb/s.
 - Shortens USB boot timeouts.
 
 **Before setup** — Debian 13, sudo access and Tailscale SSH.
@@ -31,7 +31,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/bootstrap-cloud-lab/main/bootstrap.sh -o bootstrap.sh
-  echo '10b73f4844fdc573373e75ca3e37fb48c91f437839cf8733337b1bc03a66052d  bootstrap.sh' | sha256sum -c -
+  echo '4d9dec17bf7a5cc08270f56ebe4fc3643d0987108da9d36effc7577d98806a10  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -55,14 +55,16 @@ printenv EDITOR VISUAL
 
 ## Finish 10 GbE setup
 
-- **If prompted to name the port**, fetch the same installer again in Fish. Bootstrap removes its copy.
+- Keep KVM open and 5 GbE connected until the new route works. The 10 GbE network must provide DHCP and a gateway.
+- If still using `lan5g` after reboot, connect 10 GbE and run `sudo ip link set dev lan10g up`. Wait for `cat /sys/class/net/lan10g/speed` to show `10000`.
+- Rerun just the pinned network installer in Fish to stage the switch.
 
 ```fish
 begin
     set -l work (mktemp -d)
     and set -l file "$work/network-fixes-cloud-lab-setup.sh"
-    and curl -fsSL https://raw.githubusercontent.com/labonsky/network-fixes-cloud-lab/6d97116f40c78065feea6d2c33cf3fe5ed7ccc59d225ca1fd7efe1433cc45c0e/network-fixes-cloud-lab-setup.sh -o "$file"
-    and echo "a8a1fbcfe7b00916d4e1ff783a9bc3559334b102b626b5e5733c77fe4fd53f2f  $file" | sha256sum -c -
+    and curl -fsSL https://raw.githubusercontent.com/labonsky/network-fixes-cloud-lab/bb702c38ad5e2a7075ab30fde7bc99dd68752d8620245bb3fb8b3d13496257ec/network-fixes-cloud-lab-setup.sh -o "$file"
+    and echo "da7525051e2afbddb30139259db41ecf87bbb41afd77b75e2a6ae76ad17f8dd3  $file" | sha256sum -c -
     and sudo bash "$file"
     and rm -f -- "$file"
     and rmdir "$work"
@@ -82,7 +84,7 @@ systemctl is-active coolercontrold
 sudo tailscale serve status
 ```
 
-- `lan5g` carries the default route. Leave `lan10g` unconfigured.
+- After migration, expect the default route on `lan10g` and no DHCP lease on `lan5g`. Verify SSH from FW13 before unplugging 5 GbE.
 - Check for two RTX 5090s and CUDA 13.5.
 - Expect `coolercontrold` to report `active`.
 - Check that TCP `11987` forwards to `127.0.0.1:11987`.
@@ -110,7 +112,7 @@ zellij attach --create lab
 - **APT** — `/etc/apt/preferences.d/labonsky-fish.pref` allows only Fish from `download.opensuse.org`.
 - **Fastfetch** — run `bash ~/projects/bootstrap-cloud-lab/bootstrap.sh --fastfetch-only` to upgrade an old layout without installing packages.
 - To restore Fastfetch defaults, move `~/.config/fastfetch/config.jsonc` aside.
-- **Ethernet** — on failure, stay on the running kernel. [Recovery](https://github.com/labonsky/network-fixes-cloud-lab#recovery) uses `/root/interfaces.before-lab-ethernet`.
+- **Ethernet** — on failure, stay on the running kernel. [Recovery](https://github.com/labonsky/network-fixes-cloud-lab#recovery) uses `/root/interfaces.before-lan10g` for the uplink switch.
 - **GPU** — see [Secure Boot and driver recovery](https://github.com/labonsky/nvidia-cloud-lab#recovery).
 
 ### Undo USB settings
