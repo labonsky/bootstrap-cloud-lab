@@ -6,9 +6,10 @@
 
 - Installs Git, Codex CLI, Zellij, `btop`, Fastfetch and Micro (default editor).
 - Backs up Fish settings, applies CachyOS defaults and switches the login shell to Fish.
-- Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/2db643b7844c37a2d73a24994f3a8d2c3b927798c2538b9548cb888f05661336/fancontrol-cloud-lab-setup.sh). Fan control still needs testing.
+- Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/7e53017f94777766aaf57f9d645cdae31d9f9f0f9a3667a04a96407e1216dae5/fancontrol-cloud-lab-setup.sh).
 - Shares [CoolerControl with FW13](https://github.com/labonsky/fancontrol-cloud-lab#fw13-browser-access) over Tailscale Serve on TCP `11987`.
 - Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/e48934018fe166b4a29433e2ce08a4223874a238fa0953e25b8dbb83da7040b0/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
+- On fresh installs, stages the [CoolerControl snapshot](https://github.com/labonsky/fancontrol-cloud-lab#first-boot-after-cuda-installation) after CUDA. Existing CoolerControl installations are skipped.
 - Names `lan5g` and `lan10g` by MAC with [`network-fixes-cloud-lab-setup.sh`](https://github.com/labonsky/network-fixes-cloud-lab/blob/6d97116f40c78065feea6d2c33cf3fe5ed7ccc59d225ca1fd7efe1433cc45c0e/network-fixes-cloud-lab-setup.sh).
 - Installs the Backports kernel, matching headers and Realtek firmware for 10 GbE.
 - Shortens USB boot timeouts.
@@ -30,7 +31,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/bootstrap-cloud-lab/main/bootstrap.sh -o bootstrap.sh
-  echo 'dfe0677dcc1a7420b136346deaed142aff6086ffa5f71bf1c9c9ddb97b587462  bootstrap.sh' | sha256sum -c -
+  echo '9d8622ed713a544ae0bf87fb7272297bb009bf44d3e262373a9e12418241b7d5  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -48,7 +49,9 @@ printenv EDITOR VISUAL
 ```
 
 - Expect both editor variables to print `micro`.
-- After a successful install, reboot manually into the requested kernel.
+- After a successful install, reboot manually. Leave cooling settings unchanged until then.
+- On first boot, the restore job checks IT8696E and both GPU temperatures before starting CoolerControl.
+- Check `sudo journalctl -b -u lab-cooling.service` after a fresh install. Verify AIO, intake and exhaust RPM in CoolerControl. For a missed or failed restore, see [recovery](https://github.com/labonsky/fancontrol-cloud-lab#coolercontrol-config-backup).
 
 ## Finish 10 GbE setup
 
