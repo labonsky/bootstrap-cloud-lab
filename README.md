@@ -6,7 +6,7 @@
 
 - Installs Git, Codex CLI, Zellij, `btop`, Fastfetch and Micro (default editor).
 - Backs up Fish settings, applies CachyOS defaults and switches the login shell to Fish.
-- Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/1955d1b162064b44f5ede1b8da79d383851383e85989aed98116afc311621092/fancontrol-cloud-lab-setup.sh). Fan control still needs testing.
+- Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/2db643b7844c37a2d73a24994f3a8d2c3b927798c2538b9548cb888f05661336/fancontrol-cloud-lab-setup.sh). Fan control still needs testing.
 - Shares [CoolerControl with FW13](https://github.com/labonsky/fancontrol-cloud-lab#fw13-browser-access) over Tailscale Serve on TCP `11987`.
 - Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/e48934018fe166b4a29433e2ce08a4223874a238fa0953e25b8dbb83da7040b0/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
 - Names `lan5g` and `lan10g` by MAC with [`network-fixes-cloud-lab-setup.sh`](https://github.com/labonsky/network-fixes-cloud-lab/blob/6d97116f40c78065feea6d2c33cf3fe5ed7ccc59d225ca1fd7efe1433cc45c0e/network-fixes-cloud-lab-setup.sh).
@@ -30,7 +30,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/bootstrap-cloud-lab/main/bootstrap.sh -o bootstrap.sh
-  echo 'a7f520ba3182dd621ca78ab8ab5ed406d08075972230dc193c795e7dcc4747b5  bootstrap.sh' | sha256sum -c -
+  echo 'dfe0677dcc1a7420b136346deaed142aff6086ffa5f71bf1c9c9ddb97b587462  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```

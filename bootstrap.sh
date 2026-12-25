@@ -295,7 +295,7 @@ fish -ic '
 
 # 15. Fan setup also installs DKMS and kernel headers for NVIDIA.
 step 'fancontrol-cloud-lab-setup.sh'
-fan_commit=1955d1b162064b44f5ede1b8da79d383851383e85989aed98116afc311621092
+fan_commit=2db643b7844c37a2d73a24994f3a8d2c3b927798c2538b9548cb888f05661336
 fan_sha256=1df9bbb3d97199f4451e4816249006dcb2f1787da51e16c59efed3e456a29b39
 get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/fancontrol-cloud-lab-setup.sh" "$work/fancontrol-cloud-lab-setup.sh"
 printf '%s  %s\n' "$fan_sha256" "$work/fancontrol-cloud-lab-setup.sh" | sha256sum --check -
