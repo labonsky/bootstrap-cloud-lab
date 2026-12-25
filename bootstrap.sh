@@ -109,7 +109,7 @@ get() { curl --fail --silent --show-error --location --proto '=https' --proto-re
 step 'Install Debian packages'
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends ca-certificates curl git python3 tar gzip xz-utils unzip \
-    gpg micro bat eza iproute2 fastfetch btop fzf tealdeer hwinfo wget bsdextrautils man-db procps ncurses-term passwd
+    gpg micro bat eza iproute2 fastfetch build-essential fzf tealdeer hwinfo wget bsdextrautils man-db procps ncurses-term passwd
 # Debian supplies bat as batcat. Give the Fish manual pager the command name it expects.
 if ! command -v bat >/dev/null; then
     [[ -x /usr/bin/batcat ]] || die 'batcat was not installed.'
@@ -117,6 +117,30 @@ if ! command -v bat >/dev/null; then
 fi
 
 configure_fastfetch
+
+step 'Build btop 1.4.8 with NVIDIA monitoring'
+git clone --quiet --depth 1 --branch v1.4.8 https://github.com/aristocratos/btop.git "$work/btop"
+make -C "$work/btop" -j8 GPU_SUPPORT=true
+"$work/btop/bin/btop" --version | grep -qw 'GPU_SUPPORT=true' || die 'btop lacks GPU support.'
+sudo install -m 0755 "$work/btop/bin/btop" /usr/local/bin/btop
+if dpkg-query -W -f='${db:Status-Status}' btop 2>/dev/null | grep -qx installed; then
+    sudo apt-get remove -y btop
+fi
+
+# Keep unrelated preferences. Debian's 1.3.2 only displayed one GPU summary.
+btop_conf="${XDG_CONFIG_HOME:-$HOME/.config}/btop/btop.conf"
+mkdir -p "$(dirname "$btop_conf")"
+if [[ -f "$btop_conf" ]]; then
+    sed -Ei '/^[[:space:]]*(cpu_sensor|check_temp|show_coretemp|show_gpu_info|cpu_graph_lower|shown_boxes)[[:space:]]*=/d' "$btop_conf"
+fi
+cat >> "$btop_conf" <<'BTOP'
+cpu_sensor = "k10temp/Tctl"
+check_temp = True
+show_coretemp = False
+show_gpu_info = "On"
+cpu_graph_lower = "Auto"
+shown_boxes = "cpu mem net proc"
+BTOP
 
 # 05. Discover the stable Fish channel on every run so upgrades need no version edit.
 step 'Select the latest stable Fish release channel for Debian 13'

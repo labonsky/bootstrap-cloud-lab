@@ -4,7 +4,9 @@
 
 [bootstrap.sh](bootstrap.sh) rebuilds the lab host on Debian 13.
 
-- Installs Git, Codex CLI, Zellij, `btop`, Fastfetch and Micro (default editor).
+- Installs Git, Codex CLI, Zellij, Fastfetch and Micro (default editor).
+- Builds [btop 1.4.8](https://github.com/aristocratos/btop/tree/v1.4.8) with GPU support in `/usr/local/bin`, then removes Debian’s btop package.
+- Shows both RTX 5090s in the CPU panel and uses `k10temp/Tctl` with per-core temperatures off. Quit btop before setup so it cannot overwrite these settings on exit.
 - Backs up Fish settings, applies CachyOS defaults and switches the login shell to Fish.
 - Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/7e53017f94777766aaf57f9d645cdae31d9f9f0f9a3667a04a96407e1216dae5/fancontrol-cloud-lab-setup.sh).
 - Shares [CoolerControl with FW13](https://github.com/labonsky/fancontrol-cloud-lab#fw13-browser-access) over Tailscale Serve on TCP `11987`.
@@ -32,7 +34,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/bootstrap-cloud-lab/main/bootstrap.sh -o bootstrap.sh
-  echo 'c6614356851931006e5807d0114bcfa0c66ecc3a273bb89003f01ec7c90e2f73  bootstrap.sh' | sha256sum -c -
+  echo 'e7dbd90b37389b7e83747b9069e4409c2523b0e44a7b014a8fb41605fb02d136  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -114,6 +116,7 @@ zellij attach --create lab
 - **APT** — `/etc/apt/preferences.d/labonsky-fish.pref` allows only Fish from `download.opensuse.org`.
 - **Fastfetch** — run `bash ~/projects/bootstrap-cloud-lab/bootstrap.sh --fastfetch-only` to upgrade an old layout without installing packages.
 - To restore Fastfetch defaults, move `~/.config/fastfetch/config.jsonc` aside.
+- **btop** — to revert, run `sudo apt-get install btop` before removing `/usr/local/bin/btop`. The next full bootstrap restores the source build.
 - **Ethernet** — on failure, stay on the running kernel. [Recovery](https://github.com/labonsky/network-fixes-cloud-lab#recovery) uses `/root/interfaces.before-bond0` for the uplink switch.
 - **GPU** — see [Secure Boot and driver recovery](https://github.com/labonsky/nvidia-cloud-lab#recovery).
 
