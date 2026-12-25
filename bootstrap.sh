@@ -19,7 +19,7 @@ import sys
 from tempfile import NamedTemporaryFile
 from pathlib import Path
 
-labels = {"lan5g": "NIC 1", "lan10g": "NIC 2", "tailscale0": "VPN"}
+labels = {"lan5g": "NIC 1", "lan10g": "NIC 2", "bond0": "Bond", "tailscale0": "VPN"}
 
 def interface_row(name):
     command = "ip -br address show dev " + shlex.quote(name) + """ 2>/dev/null | awk '{
@@ -57,6 +57,9 @@ if path.exists():
                 if item.get("text", "").startswith(prefix):
                     item.update(interface_row(name))
                     changed = True
+        if interface_row("lan10g") in modules and interface_row("bond0") not in modules:
+            modules.insert(modules.index(interface_row("lan10g")) + 1, interface_row("bond0"))
+            changed = True
         if not changed:
             sys.exit(0)
         index = None
@@ -377,8 +380,8 @@ fi
 
 # 18. Bind Ethernet names and install RTL8127 support.
 step 'network-fixes-cloud-lab-setup.sh'
-network_commit=bb702c38ad5e2a7075ab30fde7bc99dd68752d8620245bb3fb8b3d13496257ec
-network_sha256=da7525051e2afbddb30139259db41ecf87bbb41afd77b75e2a6ae76ad17f8dd3
+network_commit=d2aebdb32537a7e9b7d6c1e0a7bfeae72d8df176032ff2605937321569f48401
+network_sha256=538199ef4b206769baaab52c77739c663bf733e4e769352cd75237baf792072a
 get "https://raw.githubusercontent.com/labonsky/network-fixes-cloud-lab/$network_commit/network-fixes-cloud-lab-setup.sh" "$work/network-fixes-cloud-lab-setup.sh"
 printf '%s  %s\n' "$network_sha256" "$work/network-fixes-cloud-lab-setup.sh" | sha256sum --check -
 sudo bash "$work/network-fixes-cloud-lab-setup.sh"
