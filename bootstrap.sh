@@ -378,7 +378,15 @@ UNIT
     sudo touch "$cooling/pending"
 fi
 
-# 18. Bind Ethernet names and install RTL8127 support.
+# 18. Prepare KVM and libvirt before the network installer can request a reboot.
+step 'virtualization-cloud-lab-setup.sh'
+virtualization_commit=4e443c72d054bd6b23b2862513b6ce2c046173f55503bea357d99eaac6787170
+virtualization_sha256=43b491f9c3856b35238712ddc27c82168b1e313648177f932a6f8b9c1f2fa72c
+get "https://raw.githubusercontent.com/labonsky/virtualization-cloud-lab/$virtualization_commit/virtualization-cloud-lab-setup.sh" "$work/virtualization-cloud-lab-setup.sh"
+printf '%s  %s\n' "$virtualization_sha256" "$work/virtualization-cloud-lab-setup.sh" | sha256sum --check -
+bash "$work/virtualization-cloud-lab-setup.sh"
+
+# 19. Bind Ethernet names and install RTL8127 support.
 step 'network-fixes-cloud-lab-setup.sh'
 network_commit=d2aebdb32537a7e9b7d6c1e0a7bfeae72d8df176032ff2605937321569f48401
 network_sha256=538199ef4b206769baaab52c77739c663bf733e4e769352cd75237baf792072a
@@ -386,7 +394,7 @@ get "https://raw.githubusercontent.com/labonsky/network-fixes-cloud-lab/$network
 printf '%s  %s\n' "$network_sha256" "$work/network-fixes-cloud-lab-setup.sh" | sha256sum --check -
 sudo bash "$work/network-fixes-cloud-lab-setup.sh"
 
-# 19. Shorten the wait for USB 1-9 using the settings tested on this host.
+# 20. Shorten the wait for USB 1-9 using the settings tested on this host.
 step 'Reduce USB enumeration delay on the next boot'
 sudo mkdir -p /etc/default/grub.d
 sudo tee /etc/default/grub.d/99-usb-timeout.cfg >/dev/null <<'GRUB'
@@ -394,7 +402,7 @@ GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT usbcore.initial_descript
 GRUB
 sudo update-grub
 
-# 20. Keep SSH open while verifying a second login.
+# 21. Keep SSH open while verifying a second login.
 printf '\nReady. Keep this session open and verify Fish in a second SSH login.\n'
 printf 'Then reboot manually to load driver, kernel and USB changes.\n'
 printf 'In the new login, run:\n  zellij attach --create lab\n  codex\n'

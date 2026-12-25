@@ -10,6 +10,7 @@
 - Shares [CoolerControl with FW13](https://github.com/labonsky/fancontrol-cloud-lab#fw13-browser-access) over Tailscale Serve on TCP `11987`.
 - Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/8387a6362eaaa641d085da4c8e0a96df858832b6708cb9d34f287fa7d6da0ef8/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
 - On fresh installs, stages the [CoolerControl snapshot](https://github.com/labonsky/fancontrol-cloud-lab#first-boot-after-cuda-installation) after CUDA. Existing CoolerControl installations are skipped.
+- Runs [virtualization-cloud-lab](https://github.com/labonsky/virtualization-cloud-lab/tree/4e443c72d054bd6b23b2862513b6ce2c046173f55503bea357d99eaac6787170) for KVM and libvirt. Creates a passphrase-free guest SSH key only when both key files are absent. Creates no VMs.
 - Names `lan5g` and `lan10g` by MAC with [`network-fixes-cloud-lab-setup.sh`](https://github.com/labonsky/network-fixes-cloud-lab/blob/d2aebdb32537a7e9b7d6c1e0a7bfeae72d8df176032ff2605937321569f48401/network-fixes-cloud-lab-setup.sh).
 - Installs the Backports kernel, matching headers and Realtek firmware for 10 GbE. Uses DHCP on `bond0` with `lan10g` preferred and `lan5g` on standby.
 - Shortens USB boot timeouts.
@@ -31,7 +32,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/bootstrap-cloud-lab/main/bootstrap.sh -o bootstrap.sh
-  echo 'c05cd6d8d25e707ff41684e9dc323d178073b62891ad38a2e1136be3e0136e28  bootstrap.sh' | sha256sum -c -
+  echo 'c6614356851931006e5807d0114bcfa0c66ecc3a273bb89003f01ec7c90e2f73  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -101,6 +102,7 @@ zellij attach --create lab
 ```
 
 - Run `codex` in Zellij and sign in.
+- After reboot, use a fresh Zellij session and run `bash host/lab.sh check` from `cloud-lab` to verify libvirt access and guest prerequisites.
 - Start [Project 1 · OpenStack](https://github.com/labonsky/cloud-lab/blob/main/docs/01-openstack.md).
 
 ## Updates and recovery
