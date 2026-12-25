@@ -294,12 +294,27 @@ fish -ic '
 '
 
 # 15. Fan setup also installs DKMS and kernel headers for NVIDIA.
+cooling=/var/lib/cloud-lab-cooling
+fresh_cooling=no
+if sudo test ! -e /etc/coolercontrol && sudo test ! -e "$cooling"; then
+    fresh_cooling=yes
+fi
 step 'fancontrol-cloud-lab-setup.sh'
-fan_commit=aa7766fc4756c18b46b0230c67fd5c4b730f48c7bba0470f16ed176691f6d207
-fan_sha256=5771e585ffd6701768ec4923c63521b7cd6c6303c6c5c10661ea29da446b6f5f
+fan_commit=7e53017f94777766aaf57f9d645cdae31d9f9f0f9a3667a04a96407e1216dae5
+fan_sha256=1df9bbb3d97199f4451e4816249006dcb2f1787da51e16c59efed3e456a29b39
 get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/fancontrol-cloud-lab-setup.sh" "$work/fancontrol-cloud-lab-setup.sh"
 printf '%s  %s\n' "$fan_sha256" "$work/fancontrol-cloud-lab-setup.sh" | sha256sum --check -
 bash "$work/fancontrol-cloud-lab-setup.sh"
+if [[ $fresh_cooling == yes ]]; then
+    # The daemon creates its files asynchronously on first startup.
+    for attempt in {1..30}; do
+        sudo test -s /etc/coolercontrol/config.toml && break
+        sleep 1
+    done
+    sudo test -s /etc/coolercontrol/config.toml || die 'CoolerControl did not initialize.'
+    sudo find /etc/coolercontrol -maxdepth 1 -type f \( -name '*.toml' -o -name '*.json' \) \
+        -exec sha256sum {} + > "$work/baseline.sha256"
+fi
 step 'Share CoolerControl on the tailnet (TCP 11987)'
 sudo tailscale serve --bg --tcp=11987 tcp://127.0.0.1:11987
 
@@ -317,6 +332,48 @@ nvidia_sha256=ddfe8e43952376e83bb43b1d440375a28a2f59de936ca3e37f2957115bf6cb32
 get "https://raw.githubusercontent.com/labonsky/nvidia-cloud-lab/$nvidia_commit/nvidia-cloud-lab-setup.sh" "$work/nvidia-cloud-lab-setup.sh"
 printf '%s  %s\n' "$nvidia_sha256" "$work/nvidia-cloud-lab-setup.sh" | sha256sum --check -
 bash "$work/nvidia-cloud-lab-setup.sh"
+
+# Stage locally after CUDA. The next boot needs no network access.
+if [[ $fresh_cooling == yes ]]; then
+    step 'Prepare one-time CoolerControl restore'
+    mkdir -p "$work/cooling/coolercontrol"
+    cat > "$work/cooling.sha256" <<'SUMS'
+f43c62200c7815091a6fe618461fbcb6ffd38e0f8ff7aaa9ee863ab0f5d47092  coolercontrol/alerts.json
+d74662185ba5a2595478217ab6f1a058fcdbfe71ba35b3376d6e65aa6421fe41  coolercontrol/calibrations.json
+946ab0e371f958f2da5a435a6e0ac0bda50809bcebf04095fd4b4c2cb4ecee67  coolercontrol/config-ui.json
+3ad16897418f7cf359015901486d702e099526bf43971c02a4b395b37b97ef0d  coolercontrol/config.toml
+c682f696ac0c59b0f0d03f04e1eb60b29e871fad0876fa1c832fac4a520ce270  coolercontrol/modes.json
+acaf5f824b5af0e547e4eaa43cddf98324dba63d057eb4e01105a72129e33cc4  coolercontrol/overrides.toml
+55c0e624db5cf21a37b9af627e7f051cf56094da706f23e3a0d42630a5bb20ba  restore.sh
+SUMS
+    while read -r digest file; do
+        get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/$file" "$work/cooling/$file"
+    done < "$work/cooling.sha256"
+    (cd "$work/cooling" && sha256sum --check ../cooling.sha256)
+
+    sudo install -d -m 0700 "$cooling" "$cooling/coolercontrol"
+    sudo install -m 0600 "$work/baseline.sha256" "$work/cooling/restore.sh" "$cooling/"
+    sudo install -m 0600 "$work"/cooling/coolercontrol/* "$cooling/coolercontrol/"
+    sudo tee /etc/systemd/system/lab-cooling.service >/dev/null <<'UNIT'
+[Unit]
+Description=Restore lab cooling settings on first boot after CUDA installation
+After=systemd-modules-load.service
+Before=coolercontrold.service
+ConditionPathExists=/var/lib/cloud-lab-cooling/pending
+
+[Service]
+Type=oneshot
+WorkingDirectory=/var/lib/cloud-lab-cooling
+ExecStart=/bin/bash ./restore.sh
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+    sudo systemctl daemon-reload
+    sudo systemctl enable lab-cooling.service
+    sudo touch "$cooling/pending"
+fi
 
 # 18. Bind Ethernet names and install RTL8127 support.
 step 'network-fixes-cloud-lab-setup.sh'
