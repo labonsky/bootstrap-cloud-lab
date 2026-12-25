@@ -327,8 +327,8 @@ fi
 
 # 17. Fan setup installed DKMS and headers. Install the open driver before the kernel upgrade.
 step 'nvidia-cloud-lab-setup.sh'
-nvidia_commit=e48934018fe166b4a29433e2ce08a4223874a238fa0953e25b8dbb83da7040b0
-nvidia_sha256=ddfe8e43952376e83bb43b1d440375a28a2f59de936ca3e37f2957115bf6cb32
+nvidia_commit=8387a6362eaaa641d085da4c8e0a96df858832b6708cb9d34f287fa7d6da0ef8
+nvidia_sha256=552f4e8d1d000b89919a26ceea6172ccce976720bb09c51867597c3ce676aed3
 get "https://raw.githubusercontent.com/labonsky/nvidia-cloud-lab/$nvidia_commit/nvidia-cloud-lab-setup.sh" "$work/nvidia-cloud-lab-setup.sh"
 printf '%s  %s\n' "$nvidia_sha256" "$work/nvidia-cloud-lab-setup.sh" | sha256sum --check -
 bash "$work/nvidia-cloud-lab-setup.sh"
