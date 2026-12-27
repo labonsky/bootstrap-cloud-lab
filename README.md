@@ -17,7 +17,7 @@
 - Installs the Backports kernel, matching headers and Realtek firmware for 10 GbE. Uses DHCP on `bond0` with `lan10g` preferred and `lan5g` on standby.
 - Shortens USB boot timeouts.
 
-**Before setup** — Debian 13, sudo access and Tailscale SSH.
+**Before setup** — Debian 13, sudo access and working [Tailscale SSH](https://labonsky.com/networking/tailscale). Keep KVM open. Enable both LAN ports in UEFI and connect 5 GbE with the default ifupdown DHCP configuration. Check [network prerequisites](https://github.com/labonsky/network-fixes-cloud-lab#install) before starting.
 
 ## Install
 
@@ -100,11 +100,13 @@ cd ~/projects
 git clone https://github.com/labonsky/bootstrap-cloud-lab.git
 git clone https://github.com/labonsky/cloud-lab.git
 cd cloud-lab
-zellij attach --create lab
+if not set -q ZELLIJ
+    zellij attach --create lab
+end
 ```
 
-- Run `codex` in Zellij and sign in.
-- After reboot, use a fresh Zellij session and run `bash host/lab.sh check` from `cloud-lab` to verify libvirt access and guest prerequisites.
+- FW13 already reattaches over SSH. Run `codex` in Zellij and sign in.
+- After reboot, use a fresh Zellij session and, before creating VMs, run `bash host/lab.sh check` from `cloud-lab` to verify libvirt access and guest prerequisites.
 - Start [Project 1 · OpenStack](https://github.com/labonsky/cloud-lab/blob/main/docs/01-openstack.md).
 
 ## Updates and recovery
