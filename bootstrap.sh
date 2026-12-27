@@ -103,7 +103,7 @@ bin="$HOME/.local/bin"
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/fish"
 mkdir -p "$bin"
 export PATH="$bin:$PATH"
-get() { curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --connect-timeout 15 --output "$2" "$1"; }
+get() { curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --connect-timeout 15 --max-time 300 --output "$2" "$1"; }
 
 # 04. Install Debian tools and configure Fastfetch.
 step 'Install Debian packages'
@@ -132,6 +132,7 @@ btop_conf="${XDG_CONFIG_HOME:-$HOME/.config}/btop/btop.conf"
 mkdir -p "$(dirname "$btop_conf")"
 if [[ -f "$btop_conf" ]]; then
     sed -Ei '/^[[:space:]]*(cpu_sensor|check_temp|show_coretemp|show_gpu_info|cpu_graph_lower|shown_boxes)[[:space:]]*=/d' "$btop_conf"
+    if [[ -n $(tail -c 1 "$btop_conf") ]]; then printf '\n' >> "$btop_conf"; fi
 fi
 cat >> "$btop_conf" <<'BTOP'
 cpu_sensor = "k10temp/Tctl"
@@ -354,7 +355,7 @@ fi
 
 # 17. Fan setup installed DKMS and headers. Install the open driver before the kernel upgrade.
 step 'nvidia-cloud-lab-setup.sh'
-nvidia_commit=8387a6362eaaa641d085da4c8e0a96df858832b6708cb9d34f287fa7d6da0ef8
+nvidia_commit=425bba1a873fd4f13352dc5a1cfbd4ae0c6266870d764e0b314ab821015040d3
 nvidia_sha256=552f4e8d1d000b89919a26ceea6172ccce976720bb09c51867597c3ce676aed3
 get "https://raw.githubusercontent.com/labonsky/nvidia-cloud-lab/$nvidia_commit/nvidia-cloud-lab-setup.sh" "$work/nvidia-cloud-lab-setup.sh"
 printf '%s  %s\n' "$nvidia_sha256" "$work/nvidia-cloud-lab-setup.sh" | sha256sum --check -
@@ -404,8 +405,8 @@ fi
 
 # 18. Prepare KVM and libvirt before the network installer can request a reboot.
 step 'virtualization-cloud-lab-setup.sh'
-virtualization_commit=4e443c72d054bd6b23b2862513b6ce2c046173f55503bea357d99eaac6787170
-virtualization_sha256=43b491f9c3856b35238712ddc27c82168b1e313648177f932a6f8b9c1f2fa72c
+virtualization_commit=a684bca30f5c9e6cd84f5fee0f20aaa53c4163d5bb40a13ae090f3121103eab2
+virtualization_sha256=2c5265f559a838de91c007eb05b09c6bb5bd05971ee2c3301b8948dae4a20c0a
 get "https://raw.githubusercontent.com/labonsky/virtualization-cloud-lab/$virtualization_commit/virtualization-cloud-lab-setup.sh" "$work/virtualization-cloud-lab-setup.sh"
 printf '%s  %s\n' "$virtualization_sha256" "$work/virtualization-cloud-lab-setup.sh" | sha256sum --check -
 bash "$work/virtualization-cloud-lab-setup.sh"
