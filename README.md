@@ -8,12 +8,12 @@
 - Builds [btop 1.4.8](https://github.com/aristocratos/btop/tree/v1.4.8) with GPU support in `/usr/local/bin`, then removes Debian’s btop package.
 - Shows both RTX 5090s in the CPU panel and uses `k10temp/Tctl` with per-core temperatures off. Quit btop before setup so it cannot overwrite these settings on exit.
 - Backs up Fish settings, applies CachyOS defaults and switches the login shell to Fish.
-- Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/fa5db2ef27a3c47ad6c520b42d88d530b60f1b80959d695ee6bd40c9225fc7db/fancontrol-cloud-lab-setup.sh).
+- Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/fd7722ce99391c8c0bedd3e45a7c47518275d8ce59171cdd67cc723b4e706e76/fancontrol-cloud-lab-setup.sh).
 - Shares [CoolerControl with FW13](https://github.com/labonsky/fancontrol-cloud-lab#fw13-browser-access) over Tailscale Serve on TCP `11987`.
 - Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/8387a6362eaaa641d085da4c8e0a96df858832b6708cb9d34f287fa7d6da0ef8/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
 - On fresh installs, stages the [CoolerControl snapshot](https://github.com/labonsky/fancontrol-cloud-lab#first-boot-after-cuda-installation) after CUDA. Existing CoolerControl installations are skipped.
 - Runs [virtualization-cloud-lab](https://github.com/labonsky/virtualization-cloud-lab/tree/4e443c72d054bd6b23b2862513b6ce2c046173f55503bea357d99eaac6787170) for KVM and libvirt. Creates a passphrase-free guest SSH key only when both key files are absent. Creates no VMs.
-- Names `lan5g` and `lan10g` by MAC with [`network-fixes-cloud-lab-setup.sh`](https://github.com/labonsky/network-fixes-cloud-lab/blob/4a174544e3544e7c6a7e0c7c9e128c4828396461c02a4a749001ab12951ec302/network-fixes-cloud-lab-setup.sh).
+- Names `lan5g` and `lan10g` by MAC with [`network-fixes-cloud-lab-setup.sh`](https://github.com/labonsky/network-fixes-cloud-lab/blob/359f7a72abc74c82f62bef0d3e16429a4ec96f6d9e78def531a5861f021a5d23/network-fixes-cloud-lab-setup.sh).
 - Installs the Backports kernel, matching headers and Realtek firmware for 10 GbE. Uses DHCP on `bond0` with `lan10g` preferred and `lan5g` on standby.
 - Shortens USB boot timeouts.
 
@@ -34,7 +34,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/bootstrap-cloud-lab/main/bootstrap.sh -o bootstrap.sh
-  echo '946836a670f4e1c3cdf1b614f19bc85debb3a4f6666756598eeafcd1fe56a9ea  bootstrap.sh' | sha256sum -c -
+  echo 'a6fbf71a0bbb4c0a4956cbd5d5d535097efea50f47ae80cdbac0d0a05b5d58a3  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -65,7 +65,7 @@ printenv EDITOR VISUAL
 begin
     set -l work (mktemp -d)
     and set -l file "$work/network-fixes-cloud-lab-setup.sh"
-    and curl -fsSL https://raw.githubusercontent.com/labonsky/network-fixes-cloud-lab/4a174544e3544e7c6a7e0c7c9e128c4828396461c02a4a749001ab12951ec302/network-fixes-cloud-lab-setup.sh -o "$file"
+    and curl -fsSL https://raw.githubusercontent.com/labonsky/network-fixes-cloud-lab/359f7a72abc74c82f62bef0d3e16429a4ec96f6d9e78def531a5861f021a5d23/network-fixes-cloud-lab-setup.sh -o "$file"
     and echo "22867943f3494644ec34baff35816e01917e7ca564e03980bb36c2464fdef3fb  $file" | sha256sum -c -
     and sudo bash "$file"
     and rm -f -- "$file"

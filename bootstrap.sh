@@ -327,7 +327,7 @@ if sudo test ! -e /etc/coolercontrol && sudo test ! -e "$cooling"; then
     fresh_cooling=yes
 fi
 step 'fancontrol-cloud-lab-setup.sh'
-fan_commit=fa5db2ef27a3c47ad6c520b42d88d530b60f1b80959d695ee6bd40c9225fc7db
+fan_commit=fd7722ce99391c8c0bedd3e45a7c47518275d8ce59171cdd67cc723b4e706e76
 fan_sha256=1df9bbb3d97199f4451e4816249006dcb2f1787da51e16c59efed3e456a29b39
 get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/fancontrol-cloud-lab-setup.sh" "$work/fancontrol-cloud-lab-setup.sh"
 printf '%s  %s\n' "$fan_sha256" "$work/fancontrol-cloud-lab-setup.sh" | sha256sum --check -
@@ -412,7 +412,7 @@ bash "$work/virtualization-cloud-lab-setup.sh"
 
 # 19. Bind Ethernet names and install RTL8127 support.
 step 'network-fixes-cloud-lab-setup.sh'
-network_commit=4a174544e3544e7c6a7e0c7c9e128c4828396461c02a4a749001ab12951ec302
+network_commit=359f7a72abc74c82f62bef0d3e16429a4ec96f6d9e78def531a5861f021a5d23
 network_sha256=22867943f3494644ec34baff35816e01917e7ca564e03980bb36c2464fdef3fb
 get "https://raw.githubusercontent.com/labonsky/network-fixes-cloud-lab/$network_commit/network-fixes-cloud-lab-setup.sh" "$work/network-fixes-cloud-lab-setup.sh"
 printf '%s  %s\n' "$network_sha256" "$work/network-fixes-cloud-lab-setup.sh" | sha256sum --check -
