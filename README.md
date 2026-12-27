@@ -10,9 +10,9 @@
 - Backs up Fish settings, applies CachyOS defaults and switches the login shell to Fish.
 - Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/fd7722ce99391c8c0bedd3e45a7c47518275d8ce59171cdd67cc723b4e706e76/fancontrol-cloud-lab-setup.sh).
 - Shares [CoolerControl with FW13](https://github.com/labonsky/fancontrol-cloud-lab#fw13-browser-access) over Tailscale Serve on TCP `11987`.
-- Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/8387a6362eaaa641d085da4c8e0a96df858832b6708cb9d34f287fa7d6da0ef8/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
+- Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/425bba1a873fd4f13352dc5a1cfbd4ae0c6266870d764e0b314ab821015040d3/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
 - On fresh installs, stages the [CoolerControl snapshot](https://github.com/labonsky/fancontrol-cloud-lab#first-boot-after-cuda-installation) after CUDA. Existing CoolerControl installations are skipped.
-- Runs [virtualization-cloud-lab](https://github.com/labonsky/virtualization-cloud-lab/tree/4e443c72d054bd6b23b2862513b6ce2c046173f55503bea357d99eaac6787170) for KVM and libvirt. Creates a passphrase-free guest SSH key only when both key files are absent. Creates no VMs.
+- Runs [virtualization-cloud-lab](https://github.com/labonsky/virtualization-cloud-lab/tree/a684bca30f5c9e6cd84f5fee0f20aaa53c4163d5bb40a13ae090f3121103eab2) for KVM and libvirt. Creates a passphrase-free guest SSH key only when both key files are absent. Creates no VMs.
 - Names `lan5g` and `lan10g` by MAC with [`network-fixes-cloud-lab-setup.sh`](https://github.com/labonsky/network-fixes-cloud-lab/blob/359f7a72abc74c82f62bef0d3e16429a4ec96f6d9e78def531a5861f021a5d23/network-fixes-cloud-lab-setup.sh).
 - Installs the Backports kernel, matching headers and Realtek firmware for 10 GbE. Uses DHCP on `bond0` with `lan10g` preferred and `lan5g` on standby.
 - Shortens USB boot timeouts.
@@ -22,6 +22,7 @@
 ## Install
 
 - Run in Bash as your regular user. The checksum below covers `bootstrap.sh` only.
+- If sudo is missing on a fresh install, use `su -` at the console with the root password. Replace `LOGIN` with the regular account in `apt update && apt install -y sudo && adduser LOGIN sudo`. Exit and log in again.
 
 ```bash
 sudo apt update && sudo apt install -y curl ca-certificates
@@ -34,7 +35,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/bootstrap-cloud-lab/main/bootstrap.sh -o bootstrap.sh
-  echo 'a6fbf71a0bbb4c0a4956cbd5d5d535097efea50f47ae80cdbac0d0a05b5d58a3  bootstrap.sh' | sha256sum -c -
+  echo '6f51702c91e13e3590b98ed86fc412da651e80d9e208c2e791e370f1097f6953  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -105,7 +106,7 @@ if not set -q ZELLIJ
 end
 ```
 
-- FW13 already reattaches over SSH. Run `codex` in Zellij and sign in.
+- The existing FW13 SSH setup reattaches automatically. Bootstrap installs Zellij but does not configure automatic attachment. Run `codex` in Zellij and sign in.
 - After reboot, use a fresh Zellij session and, before creating VMs, run `bash host/lab.sh check` from `cloud-lab` to verify libvirt access and guest prerequisites.
 - Start [Project 1 · OpenStack](https://github.com/labonsky/cloud-lab/blob/main/docs/01-openstack.md).
 
