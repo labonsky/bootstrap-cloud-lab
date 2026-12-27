@@ -327,7 +327,7 @@ if sudo test ! -e /etc/coolercontrol && sudo test ! -e "$cooling"; then
     fresh_cooling=yes
 fi
 step 'fancontrol-cloud-lab-setup.sh'
-fan_commit=7e53017f94777766aaf57f9d645cdae31d9f9f0f9a3667a04a96407e1216dae5
+fan_commit=fa5db2ef27a3c47ad6c520b42d88d530b60f1b80959d695ee6bd40c9225fc7db
 fan_sha256=1df9bbb3d97199f4451e4816249006dcb2f1787da51e16c59efed3e456a29b39
 get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/fancontrol-cloud-lab-setup.sh" "$work/fancontrol-cloud-lab-setup.sh"
 printf '%s  %s\n' "$fan_sha256" "$work/fancontrol-cloud-lab-setup.sh" | sha256sum --check -
@@ -371,7 +371,7 @@ d74662185ba5a2595478217ab6f1a058fcdbfe71ba35b3376d6e65aa6421fe41  coolercontrol/
 3ad16897418f7cf359015901486d702e099526bf43971c02a4b395b37b97ef0d  coolercontrol/config.toml
 c682f696ac0c59b0f0d03f04e1eb60b29e871fad0876fa1c832fac4a520ce270  coolercontrol/modes.json
 acaf5f824b5af0e547e4eaa43cddf98324dba63d057eb4e01105a72129e33cc4  coolercontrol/overrides.toml
-55c0e624db5cf21a37b9af627e7f051cf56094da706f23e3a0d42630a5bb20ba  restore.sh
+443b07b126f15a66e703cbea1955c6bb806c56dcf25fae66b4554bd00264c4a8  restore.sh
 SUMS
     while read -r digest file; do
         get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/$file" "$work/cooling/$file"
@@ -412,8 +412,8 @@ bash "$work/virtualization-cloud-lab-setup.sh"
 
 # 19. Bind Ethernet names and install RTL8127 support.
 step 'network-fixes-cloud-lab-setup.sh'
-network_commit=d2aebdb32537a7e9b7d6c1e0a7bfeae72d8df176032ff2605937321569f48401
-network_sha256=538199ef4b206769baaab52c77739c663bf733e4e769352cd75237baf792072a
+network_commit=4a174544e3544e7c6a7e0c7c9e128c4828396461c02a4a749001ab12951ec302
+network_sha256=22867943f3494644ec34baff35816e01917e7ca564e03980bb36c2464fdef3fb
 get "https://raw.githubusercontent.com/labonsky/network-fixes-cloud-lab/$network_commit/network-fixes-cloud-lab-setup.sh" "$work/network-fixes-cloud-lab-setup.sh"
 printf '%s  %s\n' "$network_sha256" "$work/network-fixes-cloud-lab-setup.sh" | sha256sum --check -
 sudo bash "$work/network-fixes-cloud-lab-setup.sh"
@@ -429,5 +429,5 @@ sudo update-grub
 # 21. Keep SSH open while verifying a second login.
 printf '\nReady. Keep this session open and verify Fish in a second SSH login.\n'
 printf 'Then reboot manually to load driver, kernel and USB changes.\n'
-printf 'In the new login, run:\n  zellij attach --create lab\n  codex\n'
+printf 'If outside Zellij, run zellij attach --create lab. Then run codex.\n'
 printf 'Restore previous shell if needed: chsh -s %s\n' "$(cat "$save/previous-shell")"
