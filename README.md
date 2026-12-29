@@ -10,6 +10,7 @@
 - Backs up Fish settings, applies CachyOS defaults and switches the login shell to Fish.
 - Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/fd7722ce99391c8c0bedd3e45a7c47518275d8ce59171cdd67cc723b4e706e76/fancontrol-cloud-lab-setup.sh).
 - Shares [CoolerControl with FW13](https://github.com/labonsky/fancontrol-cloud-lab#fw13-browser-access) over Tailscale Serve on TCP `11987`.
+- Installs the [model library](https://github.com/labonsky/models-cloud-lab/blob/832d6e7082f7c95418eee39319b27f3f059e9fbd/install.sh) on Tailscale Serve over HTTPS `28443`. An empty library works before installing Basalt or downloading models.
 - Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/425bba1a873fd4f13352dc5a1cfbd4ae0c6266870d764e0b314ab821015040d3/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
 - On fresh installs, stages the [CoolerControl snapshot](https://github.com/labonsky/fancontrol-cloud-lab#first-boot-after-cuda-installation) after CUDA. Existing CoolerControl installations are skipped.
 - Runs [virtualization-cloud-lab](https://github.com/labonsky/virtualization-cloud-lab/tree/a684bca30f5c9e6cd84f5fee0f20aaa53c4163d5bb40a13ae090f3121103eab2) for KVM and libvirt. Creates a passphrase-free guest SSH key only when both key files are absent. Creates no VMs.
@@ -35,7 +36,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/bootstrap-cloud-lab/main/bootstrap.sh -o bootstrap.sh
-  echo '6f51702c91e13e3590b98ed86fc412da651e80d9e208c2e791e370f1097f6953  bootstrap.sh' | sha256sum -c -
+  echo '3e24863550ff91226b7360c52bc95438eb9aad5250efbb762c36202e15004174  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -85,6 +86,7 @@ ip -br address
 nvidia-smi -L
 nvcc --version
 systemctl is-active coolercontrold
+systemctl is-active models-cloud-lab
 sudo tailscale serve status
 ```
 
@@ -92,6 +94,7 @@ sudo tailscale serve status
 - Check for two RTX 5090s and CUDA 13.5.
 - Expect `coolercontrold` to report `active`.
 - Check that TCP `11987` forwards to `127.0.0.1:11987`.
+- Expect `models-cloud-lab` to report `active`. Open the tailnet-only HTTPS URL on port `28443` from FW13.
 
 ## Start work
 
@@ -120,6 +123,7 @@ end
 - **Fastfetch** — run `bash ~/projects/bootstrap-cloud-lab/bootstrap.sh --fastfetch-only` to upgrade an old layout without installing packages.
 - To restore Fastfetch defaults, move `~/.config/fastfetch/config.jsonc` aside.
 - **btop** — to revert, run `sudo apt-get install btop` before removing `/usr/local/bin/btop`. The next full bootstrap restores the source build.
+- **Model library** — [install, verify or remove the dashboard](https://labonsky.com/local-ai/model-library) independently of a full bootstrap.
 - **Ethernet** — on failure, stay on the running kernel. [Recovery](https://github.com/labonsky/network-fixes-cloud-lab#recovery) uses `/root/interfaces.before-bond0` for the uplink switch.
 - **GPU** — see [Secure Boot and driver recovery](https://github.com/labonsky/nvidia-cloud-lab#recovery).
 
