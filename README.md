@@ -8,11 +8,11 @@
 - Builds [btop 1.4.8](https://github.com/aristocratos/btop/tree/v1.4.8) with GPU support in `/usr/local/bin`, then removes Debian’s btop package.
 - Shows both RTX 5090s in the CPU panel and uses `k10temp/Tctl` with per-core temperatures off. Quit btop before setup so it cannot overwrite these settings on exit.
 - Backs up Fish settings, applies CachyOS defaults and switches the login shell to Fish.
-- Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/fd7722ce99391c8c0bedd3e45a7c47518275d8ce59171cdd67cc723b4e706e76/fancontrol-cloud-lab-setup.sh).
+- Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/661fd086538b99c516c6b18e52cd193b1a0dee8c330a49a5eea12595d3e10a57/fancontrol-cloud-lab-setup.sh).
 - Shares [CoolerControl with FW13](https://github.com/labonsky/fancontrol-cloud-lab#fw13-browser-access) over Tailscale Serve on TCP `11987`.
 - Installs the [model library](https://github.com/labonsky/models-cloud-lab/blob/3107d2aa2804a798fd3535eff673bc8b6fa0c66e/install.sh) on Tailscale Serve over HTTPS `28443`. An empty library works before installing Basalt or downloading models.
 - Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/425bba1a873fd4f13352dc5a1cfbd4ae0c6266870d764e0b314ab821015040d3/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
-- On fresh installs, stages the [CoolerControl snapshot](https://github.com/labonsky/fancontrol-cloud-lab#first-boot-after-cuda-installation) after CUDA. Existing CoolerControl installations are skipped.
+- On fresh installs, stages the [CoolerControl snapshot](https://github.com/labonsky/fancontrol-cloud-lab#first-boot-after-cuda-installation) after CUDA. Every full run still executes the pinned fan installer and sets up Tailscale Serve. Only the one-time settings restore is skipped for existing installations. An interrupted first install can resume.
 - Runs [virtualization-cloud-lab](https://github.com/labonsky/virtualization-cloud-lab/tree/a684bca30f5c9e6cd84f5fee0f20aaa53c4163d5bb40a13ae090f3121103eab2) for KVM and libvirt. Creates a passphrase-free guest SSH key only when both key files are absent. Creates no VMs.
 - Names `lan5g` and `lan10g` by MAC with [`network-fixes-cloud-lab-setup.sh`](https://github.com/labonsky/network-fixes-cloud-lab/blob/359f7a72abc74c82f62bef0d3e16429a4ec96f6d9e78def531a5861f021a5d23/network-fixes-cloud-lab-setup.sh).
 - Installs the Backports kernel, matching headers and Realtek firmware for 10 GbE. Uses DHCP on `bond0` with `lan10g` preferred and `lan5g` on standby.
