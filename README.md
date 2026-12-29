@@ -36,7 +36,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/bootstrap-cloud-lab/main/bootstrap.sh -o bootstrap.sh
-  echo '477f2a1980128d3c5c1ca3331100b5edc68ad39ab86268b8f1c716d753613b23  bootstrap.sh' | sha256sum -c -
+  echo '6a303dfe30411dc74a424a32988170f2e2c7257acc1b27fed1365589c16dc6f4  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -62,7 +62,8 @@ printenv EDITOR VISUAL
 
 - Correct the failing step and rerun bootstrap. During a fresh install, `/var/lib/cloud-lab-cooling/installing` records work in progress. Automatic recovery resumes only while the saved file list and checksums match. A restart or device change may alter the files.
 - If settings exist without a saved baseline or have changed, bootstrap keeps them and marks the restore `manual`. Finish setup, reboot and inspect the curves and temperatures. Follow [manual recovery](https://github.com/labonsky/fancontrol-cloud-lab#manual-restore-on-labonsky-lab) if necessary.
-- Only after verifying the settings, acknowledge that specific warning with the command below. Leave `pending`, `attempted` and `restored` alone. Existing installations without a staging directory need no action.
+- A failed first boot leaves `attempted`. Check the journal and complete the same manual recovery. Keep the backup and the journal. A failed restore does not run again automatically.
+- After verifying the live curves, RPM and temperatures, acknowledge the matching warning below. For a failed boot, replace `manual` with `attempted` in the source path. Leave `pending` and `restored` alone. Existing installations without staging need no action.
 
 ```fish
 sudo mv -T /var/lib/cloud-lab-cooling/manual /var/lib/cloud-lab-cooling/verified

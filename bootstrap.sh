@@ -342,9 +342,14 @@ check_baseline() {
 
 # Only this bootstrap's interrupted first installation can resume.
 restore_cooling=no
-if sudo test ! -e /etc/coolercontrol && sudo test ! -e "$cooling"; then
-    sudo install -d -m 0700 "$cooling"
-    sudo touch "$cooling/installing"
+if sudo test ! -e /etc/coolercontrol; then
+    if sudo test ! -e "$cooling"; then
+        sudo install -d -m 0700 "$cooling"
+    fi
+    # A previous run may have stopped between creating the directory and marking it.
+    if [[ -n $(sudo find "$cooling" -maxdepth 0 -type d -user root -perm 0700 -empty -print) ]]; then
+        sudo touch "$cooling/installing"
+    fi
 fi
 if sudo test -f "$cooling/installing"; then
     for marker in pending attempted restored manual verified; do
@@ -363,7 +368,7 @@ if sudo test -f "$cooling/installing"; then
     fi
 fi
 step 'fancontrol-cloud-lab-setup.sh'
-fan_commit=fd7722ce99391c8c0bedd3e45a7c47518275d8ce59171cdd67cc723b4e706e76
+fan_commit=661fd086538b99c516c6b18e52cd193b1a0dee8c330a49a5eea12595d3e10a57
 fan_sha256=1df9bbb3d97199f4451e4816249006dcb2f1787da51e16c59efed3e456a29b39
 get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/fancontrol-cloud-lab-setup.sh" "$work/fancontrol-cloud-lab-setup.sh"
 printf '%s  %s\n' "$fan_sha256" "$work/fancontrol-cloud-lab-setup.sh" | sha256sum --check -
@@ -430,7 +435,7 @@ d74662185ba5a2595478217ab6f1a058fcdbfe71ba35b3376d6e65aa6421fe41  coolercontrol/
 3ad16897418f7cf359015901486d702e099526bf43971c02a4b395b37b97ef0d  coolercontrol/config.toml
 c682f696ac0c59b0f0d03f04e1eb60b29e871fad0876fa1c832fac4a520ce270  coolercontrol/modes.json
 acaf5f824b5af0e547e4eaa43cddf98324dba63d057eb4e01105a72129e33cc4  coolercontrol/overrides.toml
-443b07b126f15a66e703cbea1955c6bb806c56dcf25fae66b4554bd00264c4a8  restore.sh
+c6e2b2fbccfc152b27f2f0f30d5d57fd9a91e4d5def86286fe61fb7d2bd23165  restore.sh
 SUMS
     while read -r digest file; do
         get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/$file" "$work/cooling/$file"
