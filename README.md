@@ -18,7 +18,7 @@
 - Installs the Backports kernel, matching headers and Realtek firmware for 10 GbE. Uses DHCP on `bond0` with `lan10g` preferred and `lan5g` on standby.
 - Shortens USB boot timeouts.
 
-**Before setup** — Debian 13, sudo access and working [Tailscale SSH](https://labonsky.com/networking/tailscale). Keep KVM open. Enable both LAN ports in UEFI and connect 5 GbE with the default ifupdown DHCP configuration. Check [network prerequisites](https://github.com/labonsky/network-fixes-cloud-lab#install) before starting.
+**Before setup** — Debian 13, sudo access and working [Tailscale SSH](https://labonsky.com/networking/private-access/tailscale). Keep KVM open. Enable both LAN ports in UEFI and connect 5 GbE with the default ifupdown DHCP configuration. Check [network prerequisites](https://github.com/labonsky/network-fixes-cloud-lab#install) before starting.
 
 ## Install
 
