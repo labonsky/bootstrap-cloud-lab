@@ -346,6 +346,14 @@ fi
 step 'Share CoolerControl on the tailnet (TCP 11987)'
 sudo tailscale serve --bg --tcp=11987 tcp://127.0.0.1:11987
 
+step 'Install the read-only model library on Tailscale Serve (HTTPS 28443)'
+models_commit=832d6e7082f7c95418eee39319b27f3f059e9fbd
+models_sha256=5f00874ff0b970155780a033d18eb45924dd5e990bb5ea102bddc0143b82db3e
+git clone --quiet --no-checkout https://github.com/labonsky/models-cloud-lab.git "$work/models"
+git -C "$work/models" checkout --quiet --detach "$models_commit"
+printf '%s  %s\n' "$models_sha256" "$work/models/install.sh" | sha256sum --check -
+(cd "$work/models" && bash install.sh)
+
 # 16. Switch the login shell only after validation.
 fish_path=$(command -v fish)
 grep -Fxq "$fish_path" /etc/shells || die "$fish_path is missing from /etc/shells."
