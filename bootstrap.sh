@@ -323,9 +323,44 @@ fish -ic '
 
 # 15. Fan setup also installs DKMS and kernel headers for NVIDIA.
 cooling=/var/lib/cloud-lab-cooling
-fresh_cooling=no
+cooling_hashes() {
+    if sudo test ! -d /etc/coolercontrol; then return 0; fi
+    sudo find /etc/coolercontrol -maxdepth 1 -type f \( -name '*.toml' -o -name '*.json' \) \
+        -exec sha256sum {} + | LC_ALL=C sort
+}
+manual_cooling() {
+    sudo mv -T "$cooling/installing" "$cooling/manual"
+    restore_cooling=no
+    echo 'Cooling baseline missing or changed. Automatic restore skipped. See manual recovery in the bootstrap README.' >&2
+}
+check_baseline() {
+    cooling_hashes > "$work/current.sha256"
+    if [[ ! -s $work/current.sha256 ]] || ! sudo cmp -s "$work/current.sha256" "$cooling/baseline.sha256"; then
+        manual_cooling
+    fi
+}
+
+# Only this bootstrap's interrupted first installation can resume.
+restore_cooling=no
 if sudo test ! -e /etc/coolercontrol && sudo test ! -e "$cooling"; then
-    fresh_cooling=yes
+    sudo install -d -m 0700 "$cooling"
+    sudo touch "$cooling/installing"
+fi
+if sudo test -f "$cooling/installing"; then
+    for marker in pending attempted restored manual verified; do
+        sudo test ! -e "$cooling/$marker" || die 'Conflicting cooling markers. Inspect the staging directory.'
+    done
+    if sudo test -s "$cooling/baseline.sha256"; then
+        restore_cooling=resume
+        check_baseline
+    else
+        cooling_hashes > "$work/current.sha256"
+        if [[ -s $work/current.sha256 ]]; then
+            manual_cooling
+        else
+            restore_cooling=first
+        fi
+    fi
 fi
 step 'fancontrol-cloud-lab-setup.sh'
 fan_commit=fd7722ce99391c8c0bedd3e45a7c47518275d8ce59171cdd67cc723b4e706e76
@@ -333,15 +368,27 @@ fan_sha256=1df9bbb3d97199f4451e4816249006dcb2f1787da51e16c59efed3e456a29b39
 get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/fancontrol-cloud-lab-setup.sh" "$work/fancontrol-cloud-lab-setup.sh"
 printf '%s  %s\n' "$fan_sha256" "$work/fancontrol-cloud-lab-setup.sh" | sha256sum --check -
 bash "$work/fancontrol-cloud-lab-setup.sh"
-if [[ $fresh_cooling == yes ]]; then
-    # The daemon creates its files asynchronously on first startup.
+if [[ $restore_cooling == first ]]; then
+    # Wait for the daemon to finish creating its configuration files.
+    stable=0
     for attempt in {1..30}; do
-        sudo test -s /etc/coolercontrol/config.toml && break
+        if sudo test -s /etc/coolercontrol/config.toml; then
+            cooling_hashes > "$work/current.sha256"
+            if [[ -s $work/current.sha256 ]] && cmp -s "$work/current.sha256" "$work/previous.sha256"; then
+                stable=$((stable + 1))
+                if (( stable == 2 )); then break; fi
+            else
+                stable=0
+            fi
+            mv "$work/current.sha256" "$work/previous.sha256"
+        else
+            stable=0
+        fi
         sleep 1
     done
-    sudo test -s /etc/coolercontrol/config.toml || die 'CoolerControl did not initialize.'
-    sudo find /etc/coolercontrol -maxdepth 1 -type f \( -name '*.toml' -o -name '*.json' \) \
-        -exec sha256sum {} + > "$work/baseline.sha256"
+    (( stable == 2 )) || die 'CoolerControl configuration did not stabilize.'
+    sudo install -m 0600 "$work/current.sha256" "$cooling/baseline.tmp"
+    sudo mv -T "$cooling/baseline.tmp" "$cooling/baseline.sha256"
 fi
 step 'Share CoolerControl on the tailnet (TCP 11987)'
 sudo tailscale serve --bg --tcp=11987 tcp://127.0.0.1:11987
@@ -370,7 +417,10 @@ printf '%s  %s\n' "$nvidia_sha256" "$work/nvidia-cloud-lab-setup.sh" | sha256sum
 bash "$work/nvidia-cloud-lab-setup.sh"
 
 # Stage locally after CUDA. The next boot needs no network access.
-if [[ $fresh_cooling == yes ]]; then
+if [[ $restore_cooling != no ]]; then
+    check_baseline
+fi
+if [[ $restore_cooling != no ]]; then
     step 'Prepare one-time CoolerControl restore'
     mkdir -p "$work/cooling/coolercontrol"
     cat > "$work/cooling.sha256" <<'SUMS'
@@ -388,7 +438,7 @@ SUMS
     (cd "$work/cooling" && sha256sum --check ../cooling.sha256)
 
     sudo install -d -m 0700 "$cooling" "$cooling/coolercontrol"
-    sudo install -m 0600 "$work/baseline.sha256" "$work/cooling/restore.sh" "$cooling/"
+    sudo install -m 0600 "$work/cooling/restore.sh" "$cooling/"
     sudo install -m 0600 "$work"/cooling/coolercontrol/* "$cooling/coolercontrol/"
     sudo tee /etc/systemd/system/lab-cooling.service >/dev/null <<'UNIT'
 [Unit]
@@ -408,7 +458,10 @@ WantedBy=multi-user.target
 UNIT
     sudo systemctl daemon-reload
     sudo systemctl enable lab-cooling.service
-    sudo touch "$cooling/pending"
+    check_baseline
+    if [[ $restore_cooling != no ]]; then
+        sudo mv -T "$cooling/installing" "$cooling/pending"
+    fi
 fi
 
 # 18. Prepare KVM and libvirt before the network installer can request a reboot.
@@ -436,6 +489,9 @@ GRUB
 sudo update-grub
 
 # 21. Keep SSH open while verifying a second login.
+if sudo test -f "$cooling/manual"; then
+    echo 'Automatic cooling restore skipped. Verify cooling manually after reboot. See the bootstrap README.' >&2
+fi
 printf '\nReady. Keep this session open and verify Fish in a second SSH login.\n'
 printf 'Then reboot manually to load driver, kernel and USB changes.\n'
 printf 'If outside Zellij, run zellij attach --create lab. Then run codex.\n'
