@@ -347,7 +347,7 @@ step 'Share CoolerControl on the tailnet (TCP 11987)'
 sudo tailscale serve --bg --tcp=11987 tcp://127.0.0.1:11987
 
 step 'Install the read-only model library on Tailscale Serve (HTTPS 28443)'
-models_commit=b8fdc8de777bef047fdb116ceaf61c8da351a7b9
+models_commit=3107d2aa2804a798fd3535eff673bc8b6fa0c66e
 models_sha256=5f00874ff0b970155780a033d18eb45924dd5e990bb5ea102bddc0143b82db3e
 git clone --quiet --no-checkout https://github.com/labonsky/models-cloud-lab.git "$work/models"
 git -C "$work/models" checkout --quiet --detach "$models_commit"

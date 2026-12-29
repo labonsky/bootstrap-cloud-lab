@@ -10,7 +10,7 @@
 - Backs up Fish settings, applies CachyOS defaults and switches the login shell to Fish.
 - Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/fd7722ce99391c8c0bedd3e45a7c47518275d8ce59171cdd67cc723b4e706e76/fancontrol-cloud-lab-setup.sh).
 - Shares [CoolerControl with FW13](https://github.com/labonsky/fancontrol-cloud-lab#fw13-browser-access) over Tailscale Serve on TCP `11987`.
-- Installs the [model library](https://github.com/labonsky/models-cloud-lab/blob/b8fdc8de777bef047fdb116ceaf61c8da351a7b9/install.sh) on Tailscale Serve over HTTPS `28443`. An empty library works before installing Basalt or downloading models.
+- Installs the [model library](https://github.com/labonsky/models-cloud-lab/blob/3107d2aa2804a798fd3535eff673bc8b6fa0c66e/install.sh) on Tailscale Serve over HTTPS `28443`. An empty library works before installing Basalt or downloading models.
 - Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/425bba1a873fd4f13352dc5a1cfbd4ae0c6266870d764e0b314ab821015040d3/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
 - On fresh installs, stages the [CoolerControl snapshot](https://github.com/labonsky/fancontrol-cloud-lab#first-boot-after-cuda-installation) after CUDA. Existing CoolerControl installations are skipped.
 - Runs [virtualization-cloud-lab](https://github.com/labonsky/virtualization-cloud-lab/tree/a684bca30f5c9e6cd84f5fee0f20aaa53c4163d5bb40a13ae090f3121103eab2) for KVM and libvirt. Creates a passphrase-free guest SSH key only when both key files are absent. Creates no VMs.
@@ -36,7 +36,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/bootstrap-cloud-lab/main/bootstrap.sh -o bootstrap.sh
-  echo '01b9a4e9806d91ce801f8fac02f43e035c3c8488fd3f4c9ec406a8f1d334cdec  bootstrap.sh' | sha256sum -c -
+  echo '3340e20e13c763a4775228563edbb169fdea4077758ecf739d61532cb2480e9b  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
