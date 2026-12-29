@@ -18,7 +18,7 @@
 - Installs the Backports kernel, matching headers and Realtek firmware for 10 GbE. Uses DHCP on `bond0` with `lan10g` preferred and `lan5g` on standby.
 - Shortens USB boot timeouts.
 
-**Before setup** — Debian 13, sudo access and working [Tailscale SSH](https://labonsky.com/networking/private-access/tailscale). Keep KVM open. Enable both LAN ports in UEFI and connect 5 GbE with the default ifupdown DHCP configuration. Check [network prerequisites](https://github.com/labonsky/network-fixes-cloud-lab#install) before starting.
+**Before setup** — Debian 13, sudo access and working [Tailscale SSH](https://labonsky.com/networking/private-access/tailscale). Enable tailnet HTTPS. Leave port `28443` free or keep only the [existing model library route](https://labonsky.com/local-ai/model-library#verify-access) on that port. Disable Funnel there. Keep KVM open. Enable both LAN ports in UEFI and connect 5 GbE with the default ifupdown DHCP configuration. Check [network prerequisites](https://github.com/labonsky/network-fixes-cloud-lab#install) before starting.
 
 ## Install
 
@@ -36,7 +36,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/bootstrap-cloud-lab/main/bootstrap.sh -o bootstrap.sh
-  echo '3340e20e13c763a4775228563edbb169fdea4077758ecf739d61532cb2480e9b  bootstrap.sh' | sha256sum -c -
+  echo '477f2a1980128d3c5c1ca3331100b5edc68ad39ab86268b8f1c716d753613b23  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -57,6 +57,16 @@ printenv EDITOR VISUAL
 - After a successful install, reboot manually. Leave cooling settings unchanged until then.
 - On first boot, the restore job checks IT8696E and both GPU temperatures before starting CoolerControl.
 - Check `sudo journalctl -b -u lab-cooling.service` after a fresh install. Verify AIO, intake and exhaust RPM in CoolerControl. For a missed or failed restore, see [recovery](https://github.com/labonsky/fancontrol-cloud-lab#coolercontrol-config-backup).
+
+### Interrupted cooling setup
+
+- Correct the failing step and rerun bootstrap. During a fresh install, `/var/lib/cloud-lab-cooling/installing` records work in progress. Automatic recovery resumes only while the saved file list and checksums match. A restart or device change may alter the files.
+- If settings exist without a saved baseline or have changed, bootstrap keeps them and marks the restore `manual`. Finish setup, reboot and inspect the curves and temperatures. Follow [manual recovery](https://github.com/labonsky/fancontrol-cloud-lab#manual-restore-on-labonsky-lab) if necessary.
+- Only after verifying the settings, acknowledge that specific warning with the command below. Leave `pending`, `attempted` and `restored` alone. Existing installations without a staging directory need no action.
+
+```fish
+sudo mv -T /var/lib/cloud-lab-cooling/manual /var/lib/cloud-lab-cooling/verified
+```
 
 ## Finish active-backup networking
 
