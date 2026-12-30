@@ -191,7 +191,10 @@ fi
 
 # 07. Install Codex for the login user. Sign in separately.
 step 'Install Codex CLI under the login account'
+# Pin the reviewed setup helper. It still resolves the Codex release itself.
+codex_sha256=a1b306ce2341477eb7d1394055936020e2e1e2889ef02381b2265b57b37b991d
 get https://chatgpt.com/codex/install.sh "$work/codex.sh"
+printf '%s  %s\n' "$codex_sha256" "$work/codex.sh" | sha256sum --check -
 CODEX_INSTALL_DIR="$bin" CODEX_NON_INTERACTIVE=true sh "$work/codex.sh"
 "$bin/codex" --version
 
@@ -368,8 +371,8 @@ if sudo test -f "$cooling/installing"; then
     fi
 fi
 step 'fancontrol-cloud-lab-setup.sh'
-fan_commit=661fd086538b99c516c6b18e52cd193b1a0dee8c330a49a5eea12595d3e10a57
-fan_sha256=1df9bbb3d97199f4451e4816249006dcb2f1787da51e16c59efed3e456a29b39
+fan_commit=211967edcab95d9b8083876e38ae89424a64f933fe946418416443b31dbda35b
+fan_sha256=c16742e7e0064c0a7bc6df35834157fd238c6b0622db2033f5c16697e1906ec4
 get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/fancontrol-cloud-lab-setup.sh" "$work/fancontrol-cloud-lab-setup.sh"
 printf '%s  %s\n' "$fan_sha256" "$work/fancontrol-cloud-lab-setup.sh" | sha256sum --check -
 bash "$work/fancontrol-cloud-lab-setup.sh"
@@ -399,8 +402,8 @@ step 'Share CoolerControl on the tailnet (TCP 11987)'
 sudo tailscale serve --bg --tcp=11987 tcp://127.0.0.1:11987
 
 step 'Install the read-only model library on Tailscale Serve (HTTPS 28443)'
-models_commit=3107d2aa2804a798fd3535eff673bc8b6fa0c66e
-models_sha256=5f00874ff0b970155780a033d18eb45924dd5e990bb5ea102bddc0143b82db3e
+models_commit=88750176752065e8bc60e12479a599461d7c8808
+models_sha256=01b7b321277724936b42d9aa18d8c4c95f02ff4601f9e4c674a2759020d2ad54
 git clone --quiet --no-checkout https://github.com/labonsky/models-cloud-lab.git "$work/models"
 git -C "$work/models" checkout --quiet --detach "$models_commit"
 printf '%s  %s\n' "$models_sha256" "$work/models/install.sh" | sha256sum --check -
@@ -435,7 +438,7 @@ d74662185ba5a2595478217ab6f1a058fcdbfe71ba35b3376d6e65aa6421fe41  coolercontrol/
 3ad16897418f7cf359015901486d702e099526bf43971c02a4b395b37b97ef0d  coolercontrol/config.toml
 c682f696ac0c59b0f0d03f04e1eb60b29e871fad0876fa1c832fac4a520ce270  coolercontrol/modes.json
 acaf5f824b5af0e547e4eaa43cddf98324dba63d057eb4e01105a72129e33cc4  coolercontrol/overrides.toml
-c6e2b2fbccfc152b27f2f0f30d5d57fd9a91e4d5def86286fe61fb7d2bd23165  restore.sh
+f99e8bc90aadaefc2279c26a2a807cfa5e3c2d89666689cd1a933135c9c3a727  restore.sh
 SUMS
     while read -r digest file; do
         get "https://raw.githubusercontent.com/labonsky/fancontrol-cloud-lab/$fan_commit/$file" "$work/cooling/$file"
