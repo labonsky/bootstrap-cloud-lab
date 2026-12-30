@@ -8,9 +8,9 @@
 - Builds [btop 1.4.8](https://github.com/aristocratos/btop/tree/v1.4.8) with GPU support in `/usr/local/bin`, then removes Debian’s btop package.
 - Shows both RTX 5090s in the CPU panel and uses `k10temp/Tctl` with per-core temperatures off. Quit btop before setup so it cannot overwrite these settings on exit.
 - Backs up Fish settings, applies CachyOS defaults and switches the login shell to Fish.
-- Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/661fd086538b99c516c6b18e52cd193b1a0dee8c330a49a5eea12595d3e10a57/fancontrol-cloud-lab-setup.sh).
+- Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/211967edcab95d9b8083876e38ae89424a64f933fe946418416443b31dbda35b/fancontrol-cloud-lab-setup.sh).
 - Shares [CoolerControl with FW13](https://github.com/labonsky/fancontrol-cloud-lab#fw13-browser-access) over Tailscale Serve on TCP `11987`.
-- Installs the [model library](https://github.com/labonsky/models-cloud-lab/blob/3107d2aa2804a798fd3535eff673bc8b6fa0c66e/install.sh) on Tailscale Serve over HTTPS `28443`. An empty library works before installing Basalt or downloading models.
+- Installs the [model library](https://github.com/labonsky/models-cloud-lab/blob/88750176752065e8bc60e12479a599461d7c8808/install.sh) on Tailscale Serve over HTTPS `28443`. An empty library works before installing Basalt or downloading models.
 - Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/425bba1a873fd4f13352dc5a1cfbd4ae0c6266870d764e0b314ab821015040d3/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
 - On fresh installs, stages the [CoolerControl snapshot](https://github.com/labonsky/fancontrol-cloud-lab#first-boot-after-cuda-installation) after CUDA. Every full run still executes the pinned fan installer and sets up Tailscale Serve. Only the one-time settings restore is skipped for existing installations. An interrupted first install can resume.
 - Runs [virtualization-cloud-lab](https://github.com/labonsky/virtualization-cloud-lab/tree/a684bca30f5c9e6cd84f5fee0f20aaa53c4163d5bb40a13ae090f3121103eab2) for KVM and libvirt. Creates a passphrase-free guest SSH key only when both key files are absent. Creates no VMs.
@@ -36,7 +36,7 @@ sudo apt update && sudo apt install -y curl ca-certificates
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -fsSL https://raw.githubusercontent.com/labonsky/bootstrap-cloud-lab/main/bootstrap.sh -o bootstrap.sh
-  echo '6a303dfe30411dc74a424a32988170f2e2c7257acc1b27fed1365589c16dc6f4  bootstrap.sh' | sha256sum -c -
+  echo '328f92ecbb220f2ed222c7f86441074cbd33c99a2a24f329e008ed6fe0b54313  bootstrap.sh' | sha256sum -c -
   bash bootstrap.sh
 )
 ```
@@ -62,7 +62,7 @@ printenv EDITOR VISUAL
 
 - Correct the failing step and rerun bootstrap. During a fresh install, `/var/lib/cloud-lab-cooling/installing` records work in progress. Automatic recovery resumes only while the saved file list and checksums match. A restart or device change may alter the files.
 - If settings exist without a saved baseline or have changed, bootstrap keeps them and marks the restore `manual`. Finish setup, reboot and inspect the curves and temperatures. Follow [manual recovery](https://github.com/labonsky/fancontrol-cloud-lab#manual-restore-on-labonsky-lab) if necessary.
-- A failed first boot leaves `attempted`. Check the journal and complete the same manual recovery. Keep the backup and the journal. A failed restore does not run again automatically.
+- The first-boot restore runs once. A failure or a stop by signal or timeout leaves `attempted`. Check the journal and complete the same manual recovery. Keep the backup and the journal. A failed restore does not run again automatically.
 - After verifying the live curves, RPM and temperatures, acknowledge the matching warning below. For a failed boot, replace `manual` with `attempted` in the source path. Leave `pending` and `restored` alone. Existing installations without staging need no action.
 
 ```fish
@@ -134,9 +134,28 @@ end
 - **Fastfetch** — run `bash ~/projects/bootstrap-cloud-lab/bootstrap.sh --fastfetch-only` to upgrade an old layout without installing packages.
 - To restore Fastfetch defaults, move `~/.config/fastfetch/config.jsonc` aside.
 - **btop** — to revert, run `sudo apt-get install btop` before removing `/usr/local/bin/btop`. The next full bootstrap restores the source build.
-- **Model library** — [install, verify or remove the dashboard](https://labonsky.com/local-ai/model-library) independently of a full bootstrap.
+- **Model library** — [install, verify or remove the dashboard](https://labonsky.com/local-ai/model-library) independently of a full bootstrap. If its installer fails, follow the [component recovery notes](https://github.com/labonsky/models-cloud-lab/tree/88750176752065e8bc60e12479a599461d7c8808) before rerunning bootstrap.
 - **Ethernet** — on failure, stay on the running kernel. [Recovery](https://github.com/labonsky/network-fixes-cloud-lab#recovery) uses `/root/interfaces.before-bond0` for the uplink switch.
 - **GPU** — see [Secure Boot and driver recovery](https://github.com/labonsky/nvidia-cloud-lab#recovery).
+
+### Pinned installers
+
+- Bootstrap pins the lab component installers by commit and SHA-256, the cooling snapshot by file digest and the Codex setup helper by SHA-256. The helper still resolves the Codex release from the vendor, so the CLI version is not pinned.
+- A checksum mismatch stops bootstrap before that installer runs. Earlier steps stay in place. Do not bypass the check. Correct the cause and rerun.
+- If the Codex helper changed, download it without running it:
+
+```bash
+(
+  set -e
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  curl -fsSL https://chatgpt.com/codex/install.sh -o "$work/codex-install.sh"
+  less "$work/codex-install.sh"
+  sha256sum "$work/codex-install.sh"
+)
+```
+
+- Review its download hosts, checksum verification, install paths and use of `CODEX_INSTALL_DIR` and `CODEX_NON_INTERACTIVE`. Only then update `codex_sha256` in `bootstrap.sh` and the `bootstrap.sh` checksum under [Install](#install).
 
 ### Undo USB settings
 
