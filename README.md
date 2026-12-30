@@ -10,7 +10,7 @@
 - Backs up Fish settings, applies CachyOS defaults and switches the login shell to Fish.
 - Sets up sensors with [`fancontrol-cloud-lab-setup.sh`](https://github.com/labonsky/fancontrol-cloud-lab/blob/211967edcab95d9b8083876e38ae89424a64f933fe946418416443b31dbda35b/fancontrol-cloud-lab-setup.sh).
 - Shares [CoolerControl with FW13](https://github.com/labonsky/fancontrol-cloud-lab#fw13-browser-access) over Tailscale Serve on TCP `11987`.
-- Installs the [model library](https://github.com/labonsky/models-cloud-lab/blob/88750176752065e8bc60e12479a599461d7c8808/install.sh) on Tailscale Serve over HTTPS `28443`. An empty library works before installing Basalt or downloading models.
+- Installs the [model library](https://github.com/labonsky/models-cloud-lab/blob/b233598e139ab0e505f681d3b2f1eaaf3d231403/install.sh) on Tailscale Serve over HTTPS `28443`. An empty library works before installing Basalt or downloading models.
 - Runs [`nvidia-cloud-lab-setup.sh`](https://github.com/labonsky/nvidia-cloud-lab/blob/425bba1a873fd4f13352dc5a1cfbd4ae0c6266870d764e0b314ab821015040d3/nvidia-cloud-lab-setup.sh) for the headless NVIDIA driver and CUDA Toolkit 13.5.
 - On fresh installs, stages the [CoolerControl snapshot](https://github.com/labonsky/fancontrol-cloud-lab#first-boot-after-cuda-installation) after CUDA. Every full run still executes the pinned fan installer and sets up Tailscale Serve. Only the one-time settings restore is skipped for existing installations. An interrupted first install can resume.
 - Runs [virtualization-cloud-lab](https://github.com/labonsky/virtualization-cloud-lab/tree/a684bca30f5c9e6cd84f5fee0f20aaa53c4163d5bb40a13ae090f3121103eab2) for KVM and libvirt. Creates a passphrase-free guest SSH key only when both key files are absent. Creates no VMs.
@@ -134,7 +134,7 @@ end
 - **Fastfetch** — run `bash ~/projects/bootstrap-cloud-lab/bootstrap.sh --fastfetch-only` to upgrade an old layout without installing packages.
 - To restore Fastfetch defaults, move `~/.config/fastfetch/config.jsonc` aside.
 - **btop** — to revert, run `sudo apt-get install btop` before removing `/usr/local/bin/btop`. The next full bootstrap restores the source build.
-- **Model library** — [install, verify or remove the dashboard](https://labonsky.com/local-ai/model-library) independently of a full bootstrap. If its installer fails, follow the [component recovery notes](https://github.com/labonsky/models-cloud-lab/tree/88750176752065e8bc60e12479a599461d7c8808) before rerunning bootstrap.
+- **Model library** — [install, verify or remove the dashboard](https://labonsky.com/local-ai/model-library) independently of a full bootstrap. If its installer fails, follow the [component recovery notes](https://github.com/labonsky/models-cloud-lab/tree/b233598e139ab0e505f681d3b2f1eaaf3d231403) before rerunning bootstrap.
 - **Ethernet** — on failure, stay on the running kernel. [Recovery](https://github.com/labonsky/network-fixes-cloud-lab#recovery) uses `/root/interfaces.before-bond0` for the uplink switch.
 - **GPU** — see [Secure Boot and driver recovery](https://github.com/labonsky/nvidia-cloud-lab#recovery).
 
