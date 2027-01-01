@@ -18,7 +18,9 @@
 - Installs the Backports kernel, matching headers and Realtek firmware for 10 GbE. Uses DHCP on `bond0` with `lan10g` preferred and `lan5g` on standby.
 - Shortens USB boot timeouts.
 
-**Before setup** — Debian 13, sudo access and working [Tailscale SSH](https://labonsky.com/networking/private-access/tailscale). Enable tailnet HTTPS. Leave port `28443` free or keep only the [existing model library route](https://labonsky.com/local-ai/model-library#verify-access) on that port. Disable Funnel there. Keep KVM open. Enable both LAN ports in UEFI and connect 5 GbE with the default ifupdown DHCP configuration. Check [network prerequisites](https://github.com/labonsky/network-fixes-cloud-lab#install) before starting.
+## Prerequisites
+
+Setup requires Debian 13, sudo access and working [Tailscale SSH](https://labonsky.com/networking/private-access/tailscale). Enable tailnet HTTPS. Leave port `28443` free or keep only the [existing model library route](https://labonsky.com/local-ai/model-library#verify-access) on that port. Disable Funnel there. Keep the keyboard, video and mouse (KVM) console open. Enable both LAN ports in UEFI and connect 5 GbE with the default ifupdown DHCP configuration. Check [network prerequisites](https://github.com/labonsky/network-fixes-cloud-lab#install) before starting.
 
 ## Install
 
@@ -71,7 +73,7 @@ sudo mv -T /var/lib/cloud-lab-cooling/manual /var/lib/cloud-lab-cooling/verified
 
 ## Finish active-backup networking
 
-- Keep KVM open. Connect both ports to the same untagged LAN without LACP.
+- Keep the KVM console open. Connect both ports to the same untagged LAN without LACP.
 - If the 10 GbE driver required a first reboot, rerun only the pinned network installer when prompted. The same block upgrades a single-port installation.
 
 ```fish
