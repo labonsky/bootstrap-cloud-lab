@@ -65,6 +65,10 @@ printenv EDITOR VISUAL
 - On an existing installation, keep the current settings. Bootstrap leaves any previous restore job untouched.
 - Before running workloads, verify the fan curves, AIO, intake and exhaust speeds, CPU temperature and both GPU temperatures.
 
+### Interrupted cooling setup
+
+If an older bootstrap left a pending or interrupted cooling restore, follow the [original recovery and acknowledgement instructions](https://github.com/labonsky/bootstrap-cloud-lab/blob/e39496bc0a4fbcbab780788788594e8a13d3a1d1a76e4e3ae5157b4634667d83/README.md#interrupted-cooling-setup). Rerunning the current bootstrap will not resume the old job.
+
 ## Finish active-backup networking
 
 - Keep the KVM console open. Connect both ports to the same untagged LAN without LACP.
